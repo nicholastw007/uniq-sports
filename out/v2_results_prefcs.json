@@ -1,0 +1,298 @@
+{
+ "params": {
+  "w": 0.6,
+  "c": 4,
+  "s": 1.0,
+  "hfa": 3.5,
+  "f2020": 1.0,
+  "newteam": -10.0
+ },
+ "old": {
+  "all": {
+   "n": 5742,
+   "uniq": 13.6,
+   "mkt": 12.14,
+   "uwin": 74.0,
+   "mwin": 76.1,
+   "ats": 49.2,
+   "ats5": 47.6,
+   "uniq_wt": -0.044,
+   "blend_mae": 12.22
+  },
+  "2020": {
+   "n": 541,
+   "uniq": 13.27,
+   "mkt": 12.77,
+   "uwin": 73.2,
+   "mwin": 75.2,
+   "ats": 50.7,
+   "ats5": 57.1,
+   "uniq_wt": 0.065,
+   "blend_mae": 12.75
+  },
+  "2021-24": {
+   "n": 3422,
+   "uniq": 13.67,
+   "mkt": 12.2,
+   "uwin": 73.6,
+   "mwin": 75.5,
+   "ats": 49.3,
+   "ats5": 46.9,
+   "uniq_wt": -0.064,
+   "blend_mae": 12.28
+  },
+  "test25-26": {
+   "n": 1779,
+   "uniq": 13.56,
+   "mkt": 11.84,
+   "uwin": 74.9,
+   "mwin": 77.7,
+   "ats": 48.5,
+   "ats5": 46.2,
+   "uniq_wt": -0.015,
+   "blend_mae": 11.93
+  },
+  "2025": {
+   "n": 888,
+   "uniq": 13.25,
+   "mkt": 11.92,
+   "uwin": 76.9,
+   "mwin": 77.5,
+   "ats": 48.6,
+   "ats5": 49.4,
+   "uniq_wt": 0.096,
+   "blend_mae": 11.96
+  },
+  "2026": {
+   "n": 891,
+   "uniq": 13.86,
+   "mkt": 11.76,
+   "uwin": 73.0,
+   "mwin": 77.9,
+   "ats": 48.4,
+   "ats5": 42.9,
+   "uniq_wt": -0.109,
+   "blend_mae": 11.89
+  },
+  "wk1-3": {
+   "n": 1527,
+   "uniq": 15.97,
+   "mkt": 12.32,
+   "uwin": 81.3,
+   "mwin": 83.8,
+   "ats": 47.9,
+   "ats5": 45.3,
+   "uniq_wt": -0.091,
+   "blend_mae": 12.52
+  },
+  "wk4-7": {
+   "n": 1511,
+   "uniq": 12.84,
+   "mkt": 11.91,
+   "uwin": 71.4,
+   "mwin": 74.8,
+   "ats": 50.2,
+   "ats5": 49.9,
+   "uniq_wt": 0.013,
+   "blend_mae": 11.94
+  },
+  "wk8+": {
+   "n": 2704,
+   "uniq": 12.68,
+   "mkt": 12.17,
+   "uwin": 71.3,
+   "mwin": 72.5,
+   "ats": 49.3,
+   "ats5": 49.4,
+   "uniq_wt": 0.05,
+   "blend_mae": 12.2
+  }
+ },
+ "new": {
+  "all": {
+   "n": 5742,
+   "uniq": 13.5,
+   "mkt": 12.14,
+   "uwin": 74.2,
+   "mwin": 76.1,
+   "ats": 49.9,
+   "ats5": 48.5,
+   "uniq_wt": -0.003,
+   "blend_mae": 12.19
+  },
+  "2020": {
+   "n": 541,
+   "uniq": 13.56,
+   "mkt": 12.77,
+   "uwin": 73.4,
+   "mwin": 75.2,
+   "ats": 51.0,
+   "ats5": 51.8,
+   "uniq_wt": -0.058,
+   "blend_mae": 12.75
+  },
+  "2021-24": {
+   "n": 3422,
+   "uniq": 13.47,
+   "mkt": 12.2,
+   "uwin": 73.7,
+   "mwin": 75.5,
+   "ats": 49.8,
+   "ats5": 48.9,
+   "uniq_wt": 0.002,
+   "blend_mae": 12.25
+  },
+  "test25-26": {
+   "n": 1779,
+   "uniq": 13.53,
+   "mkt": 11.84,
+   "uwin": 75.4,
+   "mwin": 77.7,
+   "ats": 49.9,
+   "ats5": 46.5,
+   "uniq_wt": 0.01,
+   "blend_mae": 11.92
+  },
+  "2025": {
+   "n": 888,
+   "uniq": 13.33,
+   "mkt": 11.92,
+   "uwin": 76.0,
+   "mwin": 77.5,
+   "ats": 50.9,
+   "ats5": 48.8,
+   "uniq_wt": 0.106,
+   "blend_mae": 11.97
+  },
+  "2026": {
+   "n": 891,
+   "uniq": 13.73,
+   "mkt": 11.76,
+   "uwin": 74.7,
+   "mwin": 77.9,
+   "ats": 49.0,
+   "ats5": 44.2,
+   "uniq_wt": -0.072,
+   "blend_mae": 11.86
+  },
+  "wk1-3": {
+   "n": 1527,
+   "uniq": 15.41,
+   "mkt": 12.32,
+   "uwin": 82.8,
+   "mwin": 83.8,
+   "ats": 49.9,
+   "ats5": 46.4,
+   "uniq_wt": -0.032,
+   "blend_mae": 12.45
+  },
+  "wk4-7": {
+   "n": 1511,
+   "uniq": 12.89,
+   "mkt": 11.91,
+   "uwin": 71.1,
+   "mwin": 74.8,
+   "ats": 50.3,
+   "ats5": 52.0,
+   "uniq_wt": 0.032,
+   "blend_mae": 11.93
+  },
+  "wk8+": {
+   "n": 2704,
+   "uniq": 12.76,
+   "mkt": 12.17,
+   "uwin": 71.1,
+   "mwin": 72.5,
+   "ats": 49.8,
+   "ats5": 48.3,
+   "uniq_wt": 0.037,
+   "blend_mae": 12.2
+  }
+ },
+ "elo_by_season": {
+  "2020": {
+   "label": "",
+   "games": 542,
+   "winner_pct": 73.4,
+   "mae": 13.59,
+   "brier": 0.1795,
+   "elo_games": 508,
+   "elo_winner_pct": 71.5,
+   "uniq_winner_pct_same": 71.9,
+   "elo_brier": 0.1905,
+   "uniq_brier_same": 0.189
+  },
+  "2021": {
+   "label": "",
+   "games": 849,
+   "winner_pct": 73.9,
+   "mae": 14.13,
+   "brier": 0.1738,
+   "elo_games": 740,
+   "elo_winner_pct": 71.5,
+   "uniq_winner_pct_same": 71.5,
+   "elo_brier": 0.1919,
+   "uniq_brier_same": 0.1852
+  },
+  "2022": {
+   "label": "",
+   "games": 854,
+   "winner_pct": 73.0,
+   "mae": 13.64,
+   "brier": 0.1739,
+   "elo_games": 734,
+   "elo_winner_pct": 67.4,
+   "uniq_winner_pct_same": 69.6,
+   "elo_brier": 0.2092,
+   "uniq_brier_same": 0.1916
+  },
+  "2023": {
+   "label": "",
+   "games": 868,
+   "winner_pct": 76.7,
+   "mae": 12.82,
+   "brier": 0.1607,
+   "elo_games": 750,
+   "elo_winner_pct": 72.5,
+   "uniq_winner_pct_same": 73.6,
+   "elo_brier": 0.1829,
+   "uniq_brier_same": 0.1808
+  },
+  "2024": {
+   "label": "",
+   "games": 873,
+   "winner_pct": 72.1,
+   "mae": 13.28,
+   "brier": 0.1677,
+   "elo_games": 752,
+   "elo_winner_pct": 69.3,
+   "uniq_winner_pct_same": 68.4,
+   "elo_brier": 0.1991,
+   "uniq_brier_same": 0.1885
+  },
+  "2025": {
+   "label": "",
+   "games": 888,
+   "winner_pct": 76.0,
+   "mae": 13.33,
+   "brier": 0.1617,
+   "elo_games": 762,
+   "elo_winner_pct": 70.6,
+   "uniq_winner_pct_same": 72.6,
+   "elo_brier": 0.1889,
+   "uniq_brier_same": 0.1826
+  },
+  "2026": {
+   "label": "",
+   "games": 891,
+   "winner_pct": 74.7,
+   "mae": 13.73,
+   "brier": 0.1689,
+   "elo_games": 764,
+   "elo_winner_pct": 71.2,
+   "uniq_winner_pct_same": 71.3,
+   "elo_brier": 0.1994,
+   "uniq_brier_same": 0.1891
+  }
+ }
+}

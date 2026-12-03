@@ -1,0 +1,14 @@
+# Raw API downloads (large; re-fetched by the backend)
+raw/
+hist/
+pre/
+qbdata/
+qbzip/
+players_raw/
+pz/
+qb/
+data/
+__pycache__/
+*.pyc
+.env
+*.key

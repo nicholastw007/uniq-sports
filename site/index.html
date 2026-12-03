@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNIQ Sports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a sports-analytics product, dense and exact
+   IDEA the UNIQ app itself: a shipped rankings product, power ratings like a federation table
+   PICTURE the ranked board, each team's rating drawn as a bar split into offense and defense
+   COLOUR sky band #4fb3e8, white ground, ink #10223a, orange #ff7a1a for what matters; night #0b1726
+   TYPE Outfit 600 display + Inter text
+   LAYOUT sky band with title and key figures, board beneath; phone: one column, team pages stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#4d5f75,#9fb2c8);--sky:light-dark(#4fb3e8,#14476e);--skyink:light-dark(#0b1d33,#eaf4fc);--line:light-dark(#dde5ee,#20334b);--soft:light-dark(#f2f7fb,#112238);--or:#ff7a1a;--off:light-dark(#1f7fc0,#5cb8f0);--def:light-dark(#10223a,#c8d6e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:600;text-wrap:balance}
+h2{font-size:22px;font-weight:600;margin-bottom:10px}
+h3{font-size:17px;font-weight:600}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{background:var(--sky);color:var(--skyink)}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.logo{font-family:Outfit,sans-serif;font-weight:700;font-size:24px;letter-spacing:-.03em;text-decoration:none}
+.logo b{color:var(--or)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{text-decoration:none;padding:9px 12px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+nav a.on{background:color-mix(in srgb,var(--skyink) 14%,transparent)}
+.search{margin-left:auto;position:relative;flex:1 1 200px;max-width:280px}
+.search input{width:100%;height:42px;border-radius:999px;border:1px solid color-mix(in srgb,var(--skyink) 30%,transparent);background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--ink);padding:0 16px;font-size:16px}
+.sugg{position:absolute;top:46px;left:0;right:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;z-index:5;overflow:hidden;box-shadow:0 6px 18px rgb(0 0 0/.12)}
+.sugg a{display:block;padding:10px 14px;text-decoration:none}
+.sugg a:hover,.sugg a:focus{background:var(--soft)}
+.hero{padding-top:18px;padding-bottom:26px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:end}
+.hero p{margin:8px 0 0;color:color-mix(in srgb,var(--skyink) 80%,transparent);max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig1{background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);border-radius:14px;padding:12px 14px}
+.fig1 .n{font-family:Outfit,sans-serif;font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1;white-space:nowrap}
+.fig1 .l{font-size:13px;color:var(--mut)}
+main{padding-top:22px;padding-bottom:48px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 13px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;min-height:38px;color:var(--mut)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+select{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:15px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.legend{font-size:13px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin:0 0 8px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.board{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1.5fr) 3.4em minmax(120px,1.6fr) 3.6em 3.6em 3.8em;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);text-decoration:none;cursor:pointer}
+.row:hover{background:var(--soft)}
+.row.head{font-size:12px;color:var(--mut);cursor:default;font-weight:600;padding-top:8px;padding-bottom:8px}
+.row.head:hover{background:none}
+.rk{font-family:Outfit,sans-serif;font-weight:600;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.tm{display:flex;align-items:center;gap:9px}
+.chip{width:28px;height:28px;border-radius:7px;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:-.02em}
+.tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pbar{position:relative;height:18px}
+.pbar .z{position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--line)}
+.pbar .s{position:absolute;top:3px;height:12px}
+.pv{font-family:Outfit,sans-serif;font-weight:600;font-size:17px}
+.dim{color:var(--mut);font-size:13px}
+.more{margin-top:14px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.thead{padding-top:22px;padding-bottom:22px;color:#fff}
+.thead .tn2{font-size:clamp(30px,5vw,48px);font-weight:600;line-height:1.05}
+.thead .sub{opacity:.9;margin-top:4px}
+.big3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.big3 .fig1{background:rgb(255 255 255/.94);color:#10223a}
+.big3 .fig1 .l{color:#4d5f75}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.panel{border-top:2px solid var(--ink);padding-top:12px}
+.chart{position:relative;height:240px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;font-size:12px;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.up{color:light-dark(#0b7a3b,#5fd28d);font-weight:600}
+.dn{color:light-dark(#c2410c,#ff9a5a);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.st{background:var(--soft);border-radius:12px;padding:10px 12px}
+.st .n{font-family:Outfit,sans-serif;font-size:22px;font-weight:600}
+.st .l{font-size:13px;color:var(--mut)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.wpb{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);box-sizing:border-box}
+.wpb i{display:block;height:100%}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end;margin:10px 0 16px}
+.cmp select{width:100%}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.prose{max-width:70ch}
+.prose p,.prose li{margin:0 0 10px}
+.badge{display:inline-block;background:var(--or);color:#10223a;font-weight:700;font-size:12px;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+.seasonsel{height:42px;border-radius:999px;border:1px solid color-mix(in srgb,var(--skyink) 30%,transparent);background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--ink);padding:0 12px;font-weight:600;font-size:15px}
+.cbar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;font:inherit;color:inherit}
+.cbar.on{background:var(--soft)}
+.cbar .track{position:relative;height:14px}
+.cbar .track .z{position:absolute;top:-4px;bottom:-4px;border-left:1px solid var(--line)}
+.cbar .track i{position:absolute;top:1px;height:12px;border-radius:3px}
+.crown{display:inline-block;font-size:11px;font-weight:700;background:var(--or);color:#10223a;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.ptab th{padding:0 2px}
+.ptab td:nth-child(2),.ptab th:nth-child(2){text-align:left;white-space:normal;min-width:9em}
+.sortb{border:0;background:none;font:inherit;font-size:12px;color:var(--mut);font-weight:600;cursor:pointer;padding:8px 4px;min-height:36px;white-space:nowrap}
+.sortb.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.ptab td.pv{font-family:Outfit,sans-serif;font-weight:600}
+.prow{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pbar2{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.pbar2 i{display:block;height:100%;background:var(--or)}
+.rk{white-space:nowrap}
+.cmpgrid,.cmprow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,7.5em) minmax(0,1fr);gap:8px;align-items:center}
+.cmphead{padding:10px 4px 6px}
+.cmpgrid .cmphead:last-child{text-align:right}
+.cmprow{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cmprow .cl{text-align:center;font-size:12px;color:var(--mut);font-weight:600}
+.cmprow .cv{display:flex;align-items:center;gap:8px}
+.cmprow .cv.l{flex-direction:row}
+.cmprow .cv.win .num{font-weight:800;font-family:Outfit,sans-serif;font-size:17px}
+.cmprow .mb{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.cmprow .mb i{display:block;height:100%;background:var(--or)}
+.cmprow .cv:not(.win) .mb i{background:color-mix(in srgb,var(--mut) 55%,transparent)}
+.pin{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}.big3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.game{grid-template-columns:minmax(0,1fr)}.game>.num{text-align:left}.search{max-width:none;order:3;flex-basis:100%}.row{grid-template-columns:1.8em minmax(0,1.3fr) minmax(80px,1fr) 3.2em;gap:8px}.row .hm{display:none}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.fig1 .n{font-size:22px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.pbar .s{transition:width .35s ease,left .35s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap pad bar">
+    <a class="logo" href="#rankings">UNIQ<b>.</b></a>
+    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#players" data-v="players">Players</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a></nav>
+    <select id="season" aria-label="Season" class="seasonsel"></select><div class="search"><input id="q" type="search" placeholder="Find a team or player" autocomplete="off" aria-label="Find a team or player"><div class="sugg" id="sugg" hidden></div></div>
+  </div>
+  <div id="hero" class="wrap pad"></div>
+</header>
+<main class="wrap pad" id="main"><p class="dim" id="loading">Loading 2026 team data…</p></main>
+<script id="inline" type="application/json">{"meta":{"season":2026,"throughWeek":13,"generated":"2026-12-02","hfa":3.5,"sd":15.0,"playsPerGame":60.2,"fcsRating":-32.7,"backtest":{"games":269,"mae":12.6,"winnerPct":70.6},"multi":{"2020":{"label":"2020","games":542,"winner_pct":73.6,"mae":13.5,"brier":0.1797,"elo_games":508,"elo_winner_pct":71.5,"uniq_winner_pct_same":72.0,"elo_brier":0.1905,"uniq_brier_same":0.1895},"2021":{"label":"2021","games":849,"winner_pct":73.3,"mae":13.71,"brier":0.1728,"elo_games":740,"elo_winner_pct":71.5,"uniq_winner_pct_same":70.8,"elo_brier":0.1919,"uniq_brier_same":0.1855},"2022":{"label":"2022","games":854,"winner_pct":73.9,"mae":13.27,"brier":0.1727,"elo_games":734,"elo_winner_pct":67.4,"uniq_winner_pct_same":70.7,"elo_brier":0.2092,"uniq_brier_same":0.1917},"2023":{"label":"2023","games":868,"winner_pct":77.0,"mae":12.57,"brier":0.159,"elo_games":750,"elo_winner_pct":72.5,"uniq_winner_pct_same":74.0,"elo_brier":0.1829,"uniq_brier_same":0.1798},"2024":{"label":"2024","games":873,"winner_pct":72.2,"mae":12.95,"brier":0.167,"elo_games":752,"elo_winner_pct":69.3,"uniq_winner_pct_same":68.5,"elo_brier":0.1991,"uniq_brier_same":0.1879},"2025":{"label":"2025","games":888,"winner_pct":75.8,"mae":13.0,"brier":0.1609,"elo_games":762,"elo_winner_pct":70.6,"uniq_winner_pct_same":72.2,"elo_brier":0.1889,"uniq_brier_same":0.1823},"2026":{"label":"2026","games":891,"winner_pct":74.7,"mae":13.07,"brier":0.1646,"elo_games":764,"elo_winner_pct":71.2,"uniq_winner_pct_same":71.1,"elo_brier":0.1994,"uniq_brier_same":0.1871},"all":{"label":"2020-25 all","games":4874,"winner_pct":74.3,"mae":13.14,"brier":0.1679,"elo_games":4246,"elo_winner_pct":70.4,"uniq_winner_pct_same":71.3,"elo_brier":0.1939,"uniq_brier_same":0.1859},"byweek":{"Weeks 1-3":{"label":"Weeks 1-3","games":1285,"winner_pct":81.9,"mae":14.26,"brier":0.1238,"elo_games":769,"elo_winner_pct":72.3,"uniq_winner_pct_same":73.5,"elo_brier":0.1839,"uniq_brier_same":0.1738},"Weeks 4-7":{"label":"Weeks 4-7","games":1263,"winner_pct":71.9,"mae":12.67,"brier":0.1839,"elo_games":1193,"elo_winner_pct":69.8,"uniq_winner_pct_same":70.5,"elo_brier":0.2016,"uniq_brier_same":0.1929},"Weeks 8-11":{"label":"Weeks 8-11","games":1311,"winner_pct":70.6,"mae":12.72,"brier":0.1884,"elo_games":1293,"elo_winner_pct":69.4,"uniq_winner_pct_same":70.4,"elo_brier":0.1999,"uniq_brier_same":0.1899},"Weeks 12+":{"label":"Weeks 12+","games":1015,"winner_pct":72.6,"mae":12.86,"brier":0.1773,"elo_games":991,"elo_winner_pct":71.0,"uniq_winner_pct_same":71.9,"elo_brier":0.1844,"uniq_brier_same":0.1816}}},"priorC":4,"weights":{"efficiency":0.6,"margin":0.4,"prior2025":0.25},"prior2026":{"Air Force":-18.3,"Akron":-9.9,"Alabama":14.9,"App State":-5.8,"Arizona":7.8,"Arizona State":2.7,"Arkansas":3.4,"Arkansas State":-7.4,"Army":-12.6,"Auburn":7.5,"BYU":9.9,"Ball State":-8.8,"Baylor":2.9,"Boise State":0.5,"Boston College":-3.3,"Bowling Green":-9.6,"Buffalo":-9.5,"California":1.5,"Central Michigan":-4.5,"Charlotte":-10.4,"Cincinnati":-0.9,"Clemson":8.1,"Coastal Carolina":-7.2,"Colorado":0.4,"Colorado State":-6.3,"Delaware":-11.2,"Duke":-0.7,"East Carolina":-1.5,"Eastern Michigan":-8.9,"Florida":10.2,"Florida Atlantic":-6.0,"Florida International":-4.5,"Florida State":6.6,"Fresno State":-5.1,"Georgia":20.5,"Georgia Southern":-5.1,"Georgia State":-9.0,"Georgia Tech":2.9,"Hawai'i":-6.8,"Houston":3.1,"Illinois":0.8,"Indiana":9.3,"Iowa":5.6,"Iowa State":-0.7,"Jacksonville State":-5.0,"James Madison":-1.4,"Kansas":0.9,"Kansas State":6.3,"Kennesaw State":-7.6,"Kent State":-12.1,"Kentucky":4.6,"LSU":12.2,"Liberty":-4.7,"Louisiana":-7.1,"Louisiana Tech":-5.4,"Louisville":5.7,"Marshall":-0.7,"Maryland":2.0,"Massachusetts":-13.9,"Memphis":-0.8,"Miami":14.4,"Miami (OH)":-4.6,"Michigan":12.9,"Michigan State":-2.6,"Middle Tennessee":-8.9,"Minnesota":0.1,"Mississippi State":4.6,"Missouri":9.9,"Missouri State":-6.8,"NC State":5.1,"Navy":-16.6,"Nebraska":3.7,"Nevada":-9.9,"New Mexico":-3.4,"New Mexico State":-11.8,"North Carolina":-1.4,"North Dakota State":-2.2,"North Texas":-1.4,"Northern Illinois":-11.9,"Northwestern":1.8,"Notre Dame":20.2,"Ohio":-6.4,"Ohio State":22.6,"Oklahoma":12.1,"Oklahoma State":-6.0,"Old Dominion":-3.5,"Ole Miss":14.0,"Oregon":22.9,"Oregon State":-6.5,"Penn State":4.5,"Pittsburgh":3.7,"Purdue":-0.9,"Rice":-8.4,"Rutgers":0.1,"SMU":9.2,"Sacramento State":-11.1,"Sam Houston":-11.7,"San Diego State":1.7,"San Jos\u00e9 State":-7.8,"South Alabama":-8.5,"South Carolina":10.0,"South Florida":3.8,"Southern Miss":-1.7,"Stanford":-1.6,"Syracuse":-2.6,"TCU":3.2,"Temple":-3.4,"Tennessee":11.9,"Texas":17.6,"Texas A&M":17.7,"Texas State":0.3,"Texas Tech":17.9,"Toledo":1.3,"Troy":-6.3,"Tulane":-0.4,"Tulsa":-4.8,"UAB":-7.3,"UCF":-1.1,"UCLA":4.4,"UConn":-1.7,"UL Monroe":-11.0,"UNLV":-0.1,"USC":14.4,"UTEP":-8.5,"UTSA":-0.1,"Utah":11.9,"Utah State":-3.5,"Vanderbilt":8.6,"Virginia":2.3,"Virginia Tech":2.9,"Wake Forest":0.5,"Washington":8.9,"Washington State":1.3,"West Virginia":-1.2,"Western Kentucky":-3.1,"Western Michigan":-1.8,"Wisconsin":1.4,"Wyoming":-8.7},"market":{"2020":{"games":541,"uniq_mae":13.52,"mkt_mae":12.77,"uniq_win":73.6,"mkt_win":75.2,"ats":{"edge>=0":[541,51.0],"edge>=5":[0,49.4]}},"2021":{"games":5742,"uniq_mae":13.15,"mkt_mae":12.14,"uniq_win":74.3,"mkt_win":76.1,"ats":{"edge>=0":[5742,50.1],"edge>=5":[0,48.6]}},"2022":{"games":5742,"uniq_mae":13.15,"mkt_mae":12.14,"uniq_win":74.3,"mkt_win":76.1,"ats":{"edge>=0":[5742,50.1],"edge>=5":[0,48.6]}},"2023":{"games":5742,"uniq_mae":13.15,"mkt_mae":12.14,"uniq_win":74.3,"mkt_win":76.1,"ats":{"edge>=0":[5742,50.1],"edge>=5":[0,48.6]}},"2024":{"games":5742,"uniq_mae":13.15,"mkt_mae":12.14,"uniq_win":74.3,"mkt_win":76.1,"ats":{"edge>=0":[5742,50.1],"edge>=5":[0,48.6]}},"2025":{"games":888,"uniq_mae":13.0,"mkt_mae":11.92,"uniq_win":75.8,"mkt_win":77.5,"ats":{"edge>=0":[888,51.0],"edge>=5":[0,49.4]}},"2026":{"games":891,"uniq_mae":13.07,"mkt_mae":11.76,"uniq_win":74.7,"mkt_win":77.9,"ats":{"edge>=0":[891,49.3],"edge>=5":[0,48.4]}},"all":{"games":5742,"uniq_mae":13.15,"mkt_mae":12.14,"uniq_win":74.3,"mkt_win":76.1,"ats":{"edge>=0":[5742,50.1],"edge>=5":[0,48.6]}},"wk1-3":{"games":1527,"uniq_mae":14.34,"mkt_mae":12.32,"uniq_win":82.6,"mkt_win":83.8,"ats":{"edge>=0":[1527,49.5],"edge>=5":[0,47.1]}},"wk4-7":{"games":1511,"uniq_mae":12.69,"mkt_mae":11.91,"uniq_win":71.8,"mkt_win":74.8,"ats":{"edge>=0":[1511,50.8],"edge>=5":[0,52.5]}},"wk8+":{"games":2704,"uniq_mae":12.73,"mkt_mae":12.17,"uniq_win":71.0,"mkt_win":72.5,"ats":{"edge>=0":[2704,50.1],"edge>=5":[0,47.2]}}},"qb":{"base":-2.5,"games":754,"before":12.63,"after":12.46,"mkt":11.79},"qbq":{"k":0.75,"backup":1.5,"before":13.02,"after":12.93,"mkt":11.92,"n":2637},"seasons":{"2020":{"season":2020,"throughWeek":16,"hfa":3.5,"fcsRating":-24.9,"champs":{"Conference USA":"UAB","Mid-American":"Ball State","Big Ten":"Ohio State","Big 12":"Oklahoma","ACC":"Clemson","Mountain West":"San Jos\u00e9 State","American Athletic":"Cincinnati","SEC":"Alabama"}},"2021":{"season":2021,"throughWeek":15,"hfa":3.5,"fcsRating":-22.3,"champs":{"Conference USA":"UTSA","Pac-12":"Utah","Big 12":"Baylor","Mid-American":"Northern Illinois","Mountain West":"Utah State","Sun Belt":"Louisiana","SEC":"Alabama","American Athletic":"Cincinnati","Big Ten":"Michigan","ACC":"Pittsburgh"}},"2022":{"season":2022,"throughWeek":15,"hfa":3.5,"fcsRating":-25.3,"champs":{"Conference USA":"UTSA","Pac-12":"Utah","Mid-American":"Toledo","Big 12":"Kansas State","Sun Belt":"Troy","American Athletic":"Tulane","Mountain West":"Fresno State","SEC":"Georgia","ACC":"Clemson","Big Ten":"Michigan"}},"2023":{"season":2023,"throughWeek":15,"hfa":3.5,"fcsRating":-26.0,"champs":{"Conference USA":"Liberty","Pac-12":"Washington","Big 12":"Texas","Mid-American":"Miami (OH)","Mountain West":"Boise State","SEC":"Alabama","Sun Belt":"Troy","American Athletic":"SMU","ACC":"Florida State","Big Ten":"Michigan"}},"2024":{"season":2024,"throughWeek":16,"hfa":3.5,"fcsRating":-26.8,"champs":{"Conference USA":"Jacksonville State","American Athletic":"Army","Mountain West":"Boise State","Big 12":"Arizona State","Mid-American":"Ohio","SEC":"Georgia","Sun Belt":"Marshall","ACC":"Clemson","Big Ten":"Oregon"}},"2025":{"season":2025,"throughWeek":16,"hfa":3.5,"fcsRating":-29.6,"champs":{"Conference USA":"Kennesaw State","Sun Belt":"James Madison","American Athletic":"Tulane","Mountain West":"Boise State","Big 12":"Texas Tech","Mid-American":"Western Michigan","SEC":"Georgia","Big Ten":"Indiana","ACC":"Duke"}},"2026":{"season":2026,"throughWeek":13,"hfa":3.5,"fcsRating":-32.7,"champs":{}}},"pollWeek":{"2020":16,"2021":15,"2022":15,"2023":15,"2024":16,"2025":16,"2026":14}},"upcoming":[{"wk":14,"date":"2026-12-04","home":"Liberty","away":"Jacksonville State","neutral":false,"notes":"Conference USA Championship","spread":11.2,"homeWin":0.772,"projHome":null,"projAway":null,"mkt":13.2,"total":50.75,"edge":-2.1,"qb":[],"spread_base":11.2,"qbadj":0.0,"qbnote":[]},{"wk":14,"date":"2026-12-05","home":"Georgia Southern","away":"Louisiana Tech","neutral":false,"notes":"Sun Belt Championship","spread":3.6,"homeWin":0.595,"projHome":null,"projAway":null,"mkt":2.5,"total":52.25,"edge":1.1,"qb":[],"spread_base":4.1,"qbadj":-0.5,"qbnote":["Louisiana Tech: Blake Baker 9.3 yds/att vs team 8.6"]},{"wk":14,"date":"2026-12-05","home":"Utah","away":"Texas Tech","neutral":true,"notes":"Edward Jones Big 12 Championship","spread":0.8,"homeWin":0.521,"projHome":null,"projAway":null,"mkt":2.5,"total":61.5,"edge":-1.7,"qb":["Texas Tech: Thomas Castellanos has started the last 5 games; Will Hammond started 7 this season"],"spread_base":2.6,"qbadj":-1.8,"qbnote":["Texas Tech: Thomas Castellanos 11.4 yds/att vs team 9.0"]},{"wk":14,"date":"2026-12-05","home":"Boise State","away":"San Diego State","neutral":false,"notes":"Pac-12 Championship","spread":12.4,"homeWin":0.796,"projHome":null,"projAway":null,"mkt":16.5,"total":57.5,"edge":-4.1,"qb":["San Diego State: Stone Saunders has started the last 6 games; Jayden Denegal started 6 this season"],"spread_base":13.1,"qbadj":-0.7,"qbnote":[]},{"wk":14,"date":"2026-12-05","home":"New Mexico","away":"North Dakota State","neutral":false,"notes":"Mountain West Championship","spread":9.9,"homeWin":0.745,"projHome":null,"projAway":null,"mkt":7.0,"total":39.5,"edge":2.9,"qb":["North Dakota State: Preston Brown has started the last game; Nathan Hayes started 11 this season","New Mexico: Luke Moga has started the last 2 games; Toa Faavae started 9 this season"],"spread_base":5.6,"qbadj":4.3,"qbnote":["North Dakota State: Preston Brown (under 40 attempts this season)"]},{"wk":14,"date":"2026-12-05","home":"Miami","away":"Wake Forest","neutral":true,"notes":"ACC Championship","spread":2.6,"homeWin":0.569,"projHome":null,"projAway":null,"mkt":3.0,"total":56.75,"edge":-0.4,"qb":[],"spread_base":2.2,"qbadj":0.4,"qbnote":[]},{"wk":14,"date":"2026-12-05","home":"Buffalo","away":"Toledo","neutral":true,"notes":"MAC Championship","spread":-10.0,"homeWin":0.252,"projHome":null,"projAway":null,"mkt":-7.5,"total":48.75,"edge":-2.5,"qb":[],"spread_base":-10.2,"qbadj":0.2,"qbnote":[]},{"wk":14,"date":"2026-12-05","home":"Georgia","away":"Texas","neutral":true,"notes":"SEC Championship","spread":7.0,"homeWin":0.68,"projHome":null,"projAway":null,"mkt":9.0,"total":44.25,"edge":-2.0,"qb":[],"spread_base":7.0,"qbadj":0.0,"qbnote":[]},{"wk":14,"date":"2026-12-06","home":"UTSA","away":"North Texas","neutral":false,"notes":"American Championship","spread":7.6,"homeWin":0.694,"projHome":null,"projAway":null,"mkt":6.5,"total":54.75,"edge":1.1,"qb":["North Texas: James Tyre has started the last game; Tayven Jackson started 10 this season"],"spread_base":1.7,"qbadj":5.9,"qbnote":["North Texas: James Tyre (under 40 attempts this season)"]},{"wk":14,"date":"2026-12-06","home":"Indiana","away":"UCLA","neutral":true,"notes":"Big Ten Championship","spread":4.9,"homeWin":0.628,"projHome":null,"projAway":null,"mkt":-14.0,"total":38.25,"edge":18.9,"qb":["Indiana: Josh Hoover is back as starter after missing weeks 11, 12"],"spread_base":4.8,"qbadj":0.1,"qbnote":[]},{"wk":15,"date":"2026-12-12","home":"Army","away":"Navy","neutral":true,"notes":"","spread":1.4,"homeWin":0.537,"projHome":null,"projAway":null,"mkt":1.5,"total":40.5,"edge":-0.1,"qb":[],"spread_base":1.7,"qbadj":-0.3,"qbnote":[]}]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('inline').textContent);
+const M = D.meta, UP = D.upcoming;
+let T = [], BY = {}, state = {sort:'power', adj:true, conf:'All', n:25};
+const SEASONS = Object.keys(M.seasons || {[M.season]: {}}).map(Number).sort((a, b) => b - a);
+const CUR = M.season; let SEASON = CUR; const STORE = {};
+const SM = () => (M.seasons || {})[SEASON] || {};
+const H = x => SEASON === CUR ? x : (x === 'rankings' ? 'y' + SEASON : 'y' + SEASON + '-' + x);
+async function useSeason(y){
+  if (!STORE[y]) {
+    const r = await fetch(y === CUR ? 'teams.json' : 'seasons/' + y + '.json');
+    STORE[y] = await r.json();
+  }
+  SEASON = y; T = STORE[y]; BY = {}; T.forEach(t => BY[t.team] = t);
+  const sel = document.getElementById('season'); if (sel) sel.value = String(y);
+}
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+const phi = x => { const t = 1/(1+0.2316419*Math.abs(x)); const d = 0.3989423*Math.exp(-x*x/2); const p = d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return x > 0 ? 1-p : p; };
+const wp = s => phi(s / M.sd);
+const okColor = c => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#5b6b7f';
+const lum = c => { const n = parseInt(c.slice(1),16); return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255; };
+const rgbOf = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const cdist = (a, b) => { const x = rgbOf(a), y = rgbOf(b), rb = (x[0] + y[0]) / 2; return Math.sqrt((2 + rb / 256) * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + (2 + (255 - rb) / 256) * (x[2] - y[2]) ** 2); };
+const similar = (a, b) => cdist(a, b) < 130 || (lum(a) < 0.15 && lum(b) < 0.15);
+const barColor = t => { const c = okColor(t?.color); if (lum(c) <= 0.8) return c; const a = okColor(t?.alt); return lum(a) <= 0.8 ? a : '#5b6b7f'; };
+const chip = t => { const c = okColor(t.color); return `<span class="chip" style="background:${c};color:${lum(c) > .6 ? '#10223a' : '#fff'}">${esc(String(t.abbr).slice(0,4))}</span>`; };
+const ord = n => n + (['th','st','nd','rd'][(n%100-20)%10] || ['th','st','nd','rd'][n%100] || 'th');
+
+function hero(html){ $('#hero').innerHTML = html; }
+function figs(list){ return `<div class="figs">${list.map(f => `<div class="fig1"><div class="n">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('')}</div>`; }
+
+const SORTS = {power:['UNIQ Power', t => t.powerRk], resume:['Résumé', t => t.resumeRk], off:['Offense', t => state.adj ? t.offRk : t.offRawRk], def:['Defense', t => state.adj ? t.defRk : t.defRawRk], sos:['Schedule', t => t.sosRk]};
+
+function rankings(){
+  const top = T.find(t => t.powerRk === 1), res1 = T.find(t => t.resumeRk === 1);
+  if (SEASON !== CUR) { const nch = Object.keys(SM().champs || {}).length; hero(`<div class="hero"><div><h1>${esc(top.team)} finished No. 1 in the ${SEASON} UNIQ Power Rating</h1><p>Final ratings after Week ${SM().throughWeek || ''}, rebuilt with today's model. ${esc(res1.team)} (${res1.w}-${res1.l}) had the best résumé.</p></div>${figs([[sgn(top.power), esc(top.team) + ', No. 1 power'], [`${res1.w}-${res1.l}`, esc(res1.team) + ', best résumé'], [String(nch), 'conference champions']])}</div>`); } else
+  hero(`<div class="hero"><div><h1>${esc(top.team)} is No. 1 in the UNIQ Power Rating through Week ${M.throughWeek}</h1><p>A ${top.power.toFixed(1)}-point edge on an average FBS team, neutral field. ${esc(res1.team)} (${res1.w}-${res1.l}) has the best résumé. Power predicts the next game, résumé measures what's been earned.</p></div>${figs([[sgn(top.power), esc(top.team) + ', No. 1 power'], [M.multi.all.winner_pct + '%', 'winners picked, 2020–25 test'], [M.multi.all.mae.toFixed(1), 'avg. points off, same test']])}</div>`);
+  const confs = ['All', ...[...new Set(T.map(t => t.conf))].sort()];
+  const list = T.filter(t => state.conf === 'All' || t.conf === state.conf).sort((a,b) => SORTS[state.sort][1](a) - SORTS[state.sort][1](b));
+  const shown = list.slice(0, state.n);
+  const rk = t => SORTS[state.sort][1](t);
+  const mx = 35;
+  $('#main').innerHTML = `
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Sort by">${Object.entries(SORTS).map(([k,v]) => `<button data-sort="${k}" class="${state.sort===k?'on':''}">${v[0]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Opponent adjustment"><button data-adj="1" class="${state.adj?'on':''}">Adjusted</button><button data-adj="0" class="${!state.adj?'on':''}">Raw</button></div>
+    <select id="conf" aria-label="Conference">${confs.map(c => `<option ${c===state.conf?'selected':''}>${esc(c)}</option>`).join('')}</select>
+  </div>
+  <p class="legend"><span><i class="sw" style="background:var(--off)"></i>Offense points</span><span><i class="sw" style="background:var(--def)"></i>Defense points</span><span>Bar = UNIQ Power vs average FBS team (0)</span></p>
+  <div class="board" role="list">
+    <div class="row head"><span class="num">#</span><span>Team</span><span class="num hm">Rec</span><span>UNIQ Power</span><span class="num">Pwr</span><span class="num hm">Rés.</span><span class="num hm">${SEASON === CUR ? 'Proj.' : 'Champ'}</span></div>
+    ${shown.map(t => {
+      const o = t.off, d = t.def, start = 50 + Math.min(0, o) / mx * 50 + Math.min(0, d) / mx * 50;
+      const wo = Math.abs(o) / mx * 50, wd = Math.abs(d) / mx * 50;
+      const lo = o >= 0 ? 50 : 50 + o/mx*50, ld = d >= 0 ? 50 + Math.max(0,o)/mx*50 : 50 + (Math.min(0,o)+d)/mx*50;
+      return `<a class="row" role="listitem" href="#${H(slug(t.team))}"><span class="rk">${rk(t)}</span><span class="tm">${chip(t)}<span><div class="tn">${esc(t.team)}</div><div class="tc">${esc(t.conf)}${t.apRk ? ' · AP ' + t.apRk : ''}${t.cfpRk ? ' · CFP ' + t.cfpRk : ''}</div></span></span><span class="num hm">${t.w}-${t.l}</span><span class="pbar" title="Offense ${sgn(o)}, defense ${sgn(d)}"><i class="z"></i><i class="s" style="left:${lo}%;width:${wo}%;background:var(--off)"></i><i class="s" style="left:${ld}%;width:${wd}%;background:var(--def)"></i></span><span class="num pv">${sgn(t.power)}</span><span class="num hm">${t.resumeRk}</span><span class="num hm" ${t.proj ? `title="10th–90th percentile ${t.proj.lo}–${t.proj.hi}"` : ''}>${t.proj ? t.proj.med : (t.champ ? '★' : '–')}</span></a>`;
+    }).join('')}
+  </div>
+  ${list.length > state.n ? `<button class="more" id="more">Show all ${list.length} teams</button>` : ''}
+  <p class="note">Pwr = UNIQ Power Rating in points. Rés. = résumé rank (wins vs what a No. 25 team would expect against the same schedule). Proj. = projected final résumé rank after championship week, median of 10,000 simulations. Off/def sorts use ${state.adj ? 'opponent-adjusted points per game' : 'raw EPA per play'}.</p>`;
+  document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort = b.dataset.sort; rankings(); });
+  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { state.adj = b.dataset.adj === '1'; rankings(); });
+  $('#conf').onchange = e => { state.conf = e.target.value; state.n = 25; rankings(); };
+  const m = $('#more'); if (m) m.onclick = () => { state.n = 999; rankings(); };
+}
+
+function histChart(el, t){
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight, L = 40, R = 46, Tp = 14, B = 26;
+    const pts = t.hist, ys = pts.map(p => p[1]);
+    let lo = Math.floor(Math.min(...ys, 0) / 5) * 5, hi = Math.ceil(Math.max(...ys, 0) / 5) * 5; if (hi === lo) hi += 5;
+    const x = w => L + (w - pts[0][0]) / (pts[pts.length-1][0] - pts[0][0]) * (W - L - R);
+    const y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B);
+    const step = (hi - lo) > 30 ? 10 : 5; let grid = '';
+    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===0?'stroke-width="2"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v>0?'+':''}${v}</text>`;
+    const every = W < 520 ? 2 : 1;
+    const xl = pts.filter((p,i) => i % every === 0).map(p => `<text x="${x(p[0])}" y="${H-6}" text-anchor="middle">${W<520?'':'Wk '}${p[0]}</text>`).join('');
+    const path = pts.map((p,i) => `${i?'L':'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+    const last = pts[pts.length-1];
+    el.innerHTML = `<svg role="img" aria-label="UNIQ Power by week">${grid}${xl}<path d="${path}" fill="none" stroke="var(--or)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.5" fill="var(--or)"><title>Week ${p[0]}: ${sgn(p[1])} (No. ${p[2]})</title></circle>`).join('')}<text x="${x(last[0])+8}" y="${y(last[1])+4}" style="fill:var(--ink);font-weight:600">${sgn(last[1])}</text></svg>`;
+  };
+  const ro = new ResizeObserver(draw); ro.observe(el);
+}
+
+function team(t){
+  const c = okColor(t.color), dark = lum(c) > .6 ? '#10223a' : c;
+  hero(`<div class="thead" style="background:${dark};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(t.team)}</div><div class="sub">${esc(t.mascot || '')} · ${esc(t.conf)} · ${t.w}-${t.l}${SEASON !== CUR ? ' · ' + SEASON : ''}${t.champ ? '<span class="crown">' + esc(t.conf) + ' champion</span>' : ''}${t.apRk || t.cfpRk ? '<div class="rk" style="margin-top:4px;opacity:.95">' + [t.cfpRk ? 'CFP No. ' + t.cfpRk : '', t.apRk ? 'AP No. ' + t.apRk : '', t.coachesRk ? 'Coaches No. ' + t.coachesRk : ''].filter(Boolean).join(' · ') + ' · UNIQ No. ' + t.powerRk + '</div>' : ''}</div>
+  <div class="big3">${[[sgn(t.power), `UNIQ Power, ${ord(t.powerRk)}`], [ord(t.resumeRk), 'Résumé rank'], (t.proj ? [ord(t.proj.med), `Projected (${t.proj.lo}–${t.proj.hi})`] : [`${t.confW ?? 0}-${t.confL ?? 0}`, 'Conference record']), [ord(t.sosRk), `Schedule (opp. avg ${sgn(t.sos)})`]].map(f => `<div class="fig1"><div class="n">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('')}</div></div>`);
+  const m = t.metrics, rows = [['EPA per play','ppa',3],['Success rate','sr',1],['Explosiveness','xpl',2],['Rushing EPA/play','rush',3],['Passing EPA/play','pass',3]];
+  const fmt = (k,v) => k === 'sr' ? (v*100).toFixed(1)+'%' : v.toFixed(k === 'xpl' ? 2 : 3);
+  const mv = (raw, adj) => { const d = raw - adj; return d === 0 ? '' : `<span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`; };
+  const next = SEASON === CUR ? UP.filter(g => g.home === t.team || g.away === t.team) : [];
+  const s = t.season, pre = (SEASON === CUR ? (M.prior2026 || {})[t.team] : null) ?? t.prior2025, delta = t.power - pre;
+  $('#main').innerHTML = `
+  <div class="grid2" style="margin-top:0">
+    <section class="panel"><h2>Rating by week</h2><div class="chart" id="hc"></div><p class="note">UNIQ Power after each week. Started ${SEASON} from a preseason rating of ${sgn(pre)}; ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta).toFixed(1)} since.</p></section>
+    <section class="panel"><h2>Offense and defense</h2>
+      <div class="stats" style="margin-bottom:12px"><div class="st"><div class="n">${sgn(t.off)}</div><div class="l">Offense pts/game, ${ord(t.offRk)}</div></div><div class="st"><div class="n">${sgn(t.def)}</div><div class="l">Defense pts/game, ${ord(t.defRk)}</div></div></div>
+      <div class="scroll"><table><thead><tr><th>Opponent-adjusted</th><th>Off.</th><th>Rank</th><th>Def.</th><th>Rank</th></tr></thead><tbody>
+      ${rows.map(([n,k]) => `<tr><td>${n}</td><td>${fmt(k,m[k].offAdj)}</td><td>${m[k].offAdjRk}</td><td>${fmt(k,m[k].defAdj)}</td><td>${m[k].defAdjRk}</td></tr>`).join('')}
+      </tbody></table></div>
+      <details style="margin-top:10px"><summary>Raw values (before opponent adjustment)</summary><div class="scroll"><table><thead><tr><th>Raw</th><th>Off.</th><th>Rank</th><th>Def.</th><th>Rank</th></tr></thead><tbody>
+      ${rows.map(([n,k]) => `<tr><td>${n}</td><td>${fmt(k,m[k].offRaw)}</td><td>${m[k].offRawRk} ${mv(m[k].offRawRk, m[k].offAdjRk)}</td><td>${fmt(k,m[k].defRaw)}</td><td>${m[k].defRawRk} ${mv(m[k].defRawRk, m[k].defAdjRk)}</td></tr>`).join('')}
+      </tbody></table></div><p class="note">Arrows show how many spots the adjusted rank differs from raw. Defense values are what opponents managed, so lower is better.</p></details>
+    </section>
+  </div>
+  ${next.length ? `<section class="panel" style="margin-top:26px"><h2>Next game <span class="badge">UNIQ Matchups</span></h2>${next.map(gameRow).join('')}</section>` : ''}
+  <section class="panel" style="margin-top:26px"><h2>Team leaders</h2><div id="leaders" class="dim">Loading players…</div></section>
+  ${s ? `<section class="panel" style="margin-top:26px"><h2>Season stats</h2><div class="stats">${[[s.ypg,'Yards per game'],[s.oppYpg,'Yards allowed per game'],[(s.toMargin>0?'+':'')+s.toMargin,'Turnover margin'],[s.third+'%','3rd-down conversion'],[s.thirdOpp+'%','Opp. 3rd-down conversion'],[s.sacks,'Sacks'],[s.tfl,'Tackles for loss'],[s.pens,'Penalty yards per game']].map(x => `<div class="st"><div class="n">${esc(x[0])}</div><div class="l">${x[1]}</div></div>`).join('')}</div></section>` : ''}
+  <section class="panel" style="margin-top:26px"><h2>Game log</h2><div class="scroll"><table><thead><tr><th>Opponent</th><th>Wk</th><th>Result</th><th>Opp. UNIQ</th><th>Off. EPA</th><th>Def. EPA</th></tr></thead><tbody>
+  ${t.log.map(g => { const o = BY[g.opp]; const w = g.pf > g.pa; return `<tr><td>${g.loc === 'A' ? '@ ' : g.loc === 'N' ? 'vs ' : ''}${o ? `<a href="#${H(slug(g.opp))}">${esc(g.opp)}</a>` : esc(g.opp) + ' <span class="dim">FCS</span>'}</td><td>${g.wk}</td><td><span class="${w?'up':'dn'}">${w?'W':'L'}</span> ${g.pf}–${g.pa}</td><td>${sgn(g.oppR)}${o ? ` <span class="dim">(${o.powerRk})</span>` : ''}</td><td>${g.offPPA ?? '–'}</td><td>${g.defPPA ?? '–'}</td></tr>`; }).join('')}
+  </tbody></table></div><p class="note">EPA = expected points added per play, garbage time removed. Higher is better on offense, lower on defense.</p></section>`;
+  histChart($('#hc'), t);
+  teamLeaders(t.team);
+}
+
+function gameRow(g){
+  const h = BY[g.home], a = BY[g.away], hp = g.homeWin, fav = g.spread >= 0 ? g.home : g.away;
+  const name = (n, o) => o ? `<a href="#${H(slug(n))}">${esc(n)}</a>` : esc(n);
+  const ch = okColor(h?.color); let ca = okColor(a?.color); if (similar(ca, ch)) ca = '#ffffff';
+  return `<div class="game"><div><div class="tc">${esc(g.notes || 'Week ' + g.wk)} · ${esc(g.date)}${g.neutral ? ' · neutral' : ''}</div><div style="font-weight:600;margin-top:2px">${name(g.away, a)} <span class="dim">${Math.round((1-hp)*100)}%</span> ${g.neutral ? 'vs' : '@'} ${name(g.home, h)} <span class="dim">${Math.round(hp*100)}%</span></div></div><div class="num"><div class="pv">${esc(fav)} by ${Math.abs(g.spread).toFixed(1)}</div><div class="tc">${g.qbadj ? `UNIQ line, QB-adjusted (base ${esc(g.spread_base >= 0 ? g.home : g.away)} by ${Math.abs(g.spread_base).toFixed(1)})` : 'UNIQ line'}</div>${g.mkt != null ? `<div class="tc" style="margin-top:4px">Market: ${esc(g.mkt >= 0 ? g.home : g.away)} by ${Math.abs(g.mkt).toFixed(1)}${g.total != null ? ` · O/U ${g.total}` : ''}</div><div class="tc" style="${Math.abs(g.edge) >= 5 ? 'color:var(--or);font-weight:700' : ''}">UNIQ edge: ${Math.abs(g.edge) < 0.5 ? 'none' : esc(g.edge > 0 ? g.home : g.away) + ' +' + Math.abs(g.edge).toFixed(1)}</div>` : ''}</div><div class="wpb" aria-hidden="true"><i style="width:${(1-hp)*100}%;background:${ca}"></i><i style="width:${hp*100}%;background:${ch}"></i></div>${[...(g.qb || []), ...(g.qbnote || [])].length ? `<div class="tc" style="grid-column:1/-1;white-space:normal">QB watch: ${[...(g.qb || []), ...(g.qbnote || [])].map(esc).join(' · ')}</div>` : ''}</div>`;
+}
+
+function matchups(){
+  const close = [...UP].sort((a,b) => Math.abs(a.spread) - Math.abs(b.spread))[0];
+  hero(`<div class="hero"><div><h1>${esc(close.away)} vs ${esc(close.home)} is the closest championship-week game</h1><p>UNIQ Matchups turns two power ratings into a line and a win probability. Home field is worth ${M.hfa} points; a ${M.sd}-point spread error sets how sure we can be.</p></div>${figs([[UP.length, 'games left'], [M.hfa, 'pts home field'], [M.sd, 'pts typical miss']])}</div>`);
+  const opts = sel => [...T].sort((a,b) => a.team.localeCompare(b.team)).map(t => `<option ${t.team===sel?'selected':''}>${esc(t.team)}</option>`).join('');
+  $('#main').innerHTML = `<section class="panel"><h2>Championship week</h2><p class="note" style="margin-top:0">Market = median sportsbook spread. UNIQ edge = how far the UNIQ line sits from the market, toward the team named; 5+ points is highlighted. Preview only, not betting advice: the market has beaten UNIQ in every season tested.</p>${UP.map(gameRow).join('')}</section>
+  <section class="panel" style="margin-top:26px"><h2>Compare any two teams <span class="badge">UNIQ Compare</span></h2>
+  <div class="cmp"><label>Team A<select id="ca">${opts('Notre Dame')}</select></label><span class="dim" style="padding-bottom:10px">vs</span><label>Team B<select id="cb">${opts('Georgia')}</select></label></div>
+  <div class="seg" role="group" aria-label="Site" id="site"><button data-s="0" class="on">Neutral</button><button data-s="1">A at home</button><button data-s="-1">B at home</button></div>
+  <div id="cres" style="margin-top:14px"></div></section>`;
+  let site = 0;
+  const run = () => {
+    const A = BY[$('#ca').value], B = BY[$('#cb').value]; const sp = A.power - B.power + site * M.hfa; const p = wp(sp);
+    const row = (n, a, b, hiGood = true) => { const aw = hiGood ? a > b : a < b; return `<tr><td>${n}</td><td style="${aw?'font-weight:700':''}">${a}</td><td style="${!aw && a!==b?'font-weight:700':''}">${b}</td></tr>`; };
+    $('#cres').innerHTML = `<div class="game" style="border-top:1px solid var(--line)"><div><div class="tc">UNIQ line</div><div class="pv" style="font-size:22px">${esc(sp >= 0 ? A.team : B.team)} by ${Math.abs(sp).toFixed(1)}</div></div><div class="num"><div class="pv">${Math.round(p*100)}% – ${Math.round((1-p)*100)}%</div><div class="tc">win chance</div></div><div class="wpb"><i style="width:${p*100}%;background:${okColor(A.color)}"></i><i style="width:${(1-p)*100}%;background:${similar(okColor(A.color), okColor(B.color)) ? '#ffffff' : okColor(B.color)}"></i></div></div>
+    <div class="scroll"><table><thead><tr><th></th><th>${esc(A.team)}</th><th>${esc(B.team)}</th></tr></thead><tbody>${row('UNIQ Power', A.power, B.power)}${row('Offense pts', A.off, B.off)}${row('Defense pts', A.def, B.def)}${row('Résumé rank', A.resumeRk, B.resumeRk, false)}${row('Schedule rank', A.sosRk, B.sosRk, false)}${row('Record', A.w + '-' + A.l, B.w + '-' + B.l)}</tbody></table></div>
+    <p class="note">Unit matchup: ${esc(A.team)} offense (${sgn(A.off)}) vs ${esc(B.team)} defense (${sgn(B.def)}); ${esc(B.team)} offense (${sgn(B.off)}) vs ${esc(A.team)} defense (${sgn(A.def)}).</p>`;
+  };
+  $('#ca').onchange = run; $('#cb').onchange = run;
+  document.querySelectorAll('#site button').forEach(b => b.onclick = () => { site = +b.dataset.s; document.querySelectorAll('#site button').forEach(x => x.classList.toggle('on', x === b)); run(); });
+  run();
+}
+
+function method(){
+  hero(`<div class="hero"><div><h1>How the UNIQ Power Rating works</h1><p>Every play is judged against the defense it faced, then turned into points.</p></div>${figs([[Math.round(M.weights.efficiency*100)+'%', 'play efficiency'], [Math.round(M.weights.margin*100)+'%', 'scoring margin'], [Math.round(M.weights.prior2025*100)+'%', 'preseason rating, by Week 13']])}</div>`);
+  $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel prose"><h2>The rating</h2>
+  <ol><li><b>Clean the plays.</b> Garbage time is removed so blowouts don't inflate numbers.</li>
+  <li><b>Adjust for opponent.</b> A ridge regression solves every offense and defense at once: each game's EPA per play = offense strength − opposing defense strength + home field. FCS teams are rated too (average ${sgn(M.fcsRating)}).</li>
+  <li><b>Convert to points.</b> Adjusted EPA per play × ${M.playsPerGame} plays per game gives offense and defense in points vs an average team.</li>
+  <li><b>Blend.</b> ${Math.round(M.weights.efficiency*100)}% efficiency, ${Math.round(M.weights.margin*100)}% opponent-adjusted scoring margin (capped at 28). Every weight was tuned on 2021–2024, not guessed.</li>
+  <li><b>Start from a preseason rating.</b> Before kickoff each team gets a UNIQ preseason rating built from last season's rating, roster talent (recruiting-based), returning production and transfer-portal moves. It counts as ${M.priorC} games of evidence, so its share falls as a team plays: half after ${M.priorC} games, ${Math.round(M.weights.prior2025*100)}% after 12.</li>
+  <li><b>Rate every FCS team.</b> Each FCS opponent gets its own rating instead of one shared number, because a top FCS program is far better than a weak one.</li></ol>
+  <h2 style="margin-top:18px">Résumé and projections</h2>
+  <p><b>Résumé</b> = wins minus the wins a No. 25-caliber team would expect against the same schedule, at the same sites. <b>Projected rank</b> plays out the remaining ${UP.length} games 10,000 times and re-ranks résumés.</p></section>
+  <section class="panel prose"><h2>Does it work?</h2>
+  <p>Every week of every season was predicted using only games played before it. Settings were tuned on 2021–2024; 2025 and 2026 are clean tests. The benchmark is CollegeFootballData's Elo rating on the same games.</p>
+  <div class="scroll"><table><thead><tr><th>Season</th><th>Games</th><th>UNIQ winners</th><th>Elo winners</th><th>UNIQ Brier</th><th>Elo Brier</th></tr></thead><tbody>
+  ${['2020','2021','2022','2023','2024','2025','2026'].map(y => { const r = M.multi[y]; const better = r.uniq_brier_same < r.elo_brier; return `<tr><td>${y}${y==='2020'?' <span class="dim">COVID</span>':y==='2025'||y==='2026'?' <span class="dim">test</span>':''}</td><td>${r.elo_games}</td><td style="${r.uniq_winner_pct_same>=r.elo_winner_pct?'font-weight:700':''}">${r.uniq_winner_pct_same}%</td><td style="${r.uniq_winner_pct_same<r.elo_winner_pct?'font-weight:700':''}">${r.elo_winner_pct}%</td><td style="${better?'font-weight:700':''}">${r.uniq_brier_same.toFixed(3)}</td><td>${r.elo_brier.toFixed(3)}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <p class="note">Brier score measures how good the win percentages are (lower is better). UNIQ beats Elo on it in all seven seasons. Bold marks the better model.</p>
+  <h3 style="margin:14px 0 6px">2020</h3><p>Included, not skipped. Home field measured only ${'1.4'} points that year vs about 2.5 normally, and schedules were conference-heavy. Special 2020 handling was tested and did not improve predictions, so 2020 runs through the same model and is reported on its own row.</p>
+  <h3 style="margin:14px 0 6px">Quarterbacks</h3><p>Each line is adjusted for the expected starting QB: ${M.qbq.k} points per yard per attempt he's better or worse than his team's season average, and about 4 points for an inexperienced backup (under 40 attempts). Tested on 2024–26 seasons it wasn't fit on, this cut UNIQ's average miss from ${M.qbq.before} to ${M.qbq.after} points. Until availability reports confirm otherwise, the expected starter is last week's.</p>
+  <h3 style="margin:14px 0 6px">Against the betting market</h3><p>Sportsbook closing lines are the toughest benchmark. They're still ahead of UNIQ, mostly in September.</p>
+  <div class="scroll"><table><thead><tr><th>Games</th><th>Count</th><th>UNIQ pts off</th><th>Market pts off</th><th>Gap</th></tr></thead><tbody>
+  ${[['wk1-3','Weeks 1–3'],['wk4-7','Weeks 4–7'],['wk8+','Weeks 8+'],['all','All, 2020–26']].map(([k,n]) => { const r = M.market[k]; return `<tr><td>${n}</td><td>${r.games}</td><td>${r.uniq_mae}</td><td style="font-weight:700">${r.mkt_mae}</td><td>${(r.uniq_mae - r.mkt_mae).toFixed(1)}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <p class="note">Picking against the spread with UNIQ won ${M.market.all.ats['edge>=0'][1]}% of ${M.market.all.ats['edge>=0'][0]} games, below the 52.4% needed to break even. Version 2's preseason rating and individual FCS ratings cut UNIQ's average miss from 13.6 to 13.2 points, and from 16.0 to 14.3 in Weeks 1–3. Next up: injuries and quarterback changes, which the market prices in and UNIQ can't see yet.</p>
+  <h2 style="margin-top:18px">Not in v2 yet</h2>
+  <ul><li>Injuries beyond quarterbacks, and automatic availability-report reading</li><li>Special teams, field position and red-zone finishing</li><li>Player and position pages</li><li>AP and CFP poll ranks side by side</li><li>Live scores</li></ul>
+  <p class="note">Data: CollegeFootballData.com, 2026 regular season through Week ${M.throughWeek}, built ${esc(M.generated)}.</p></section></div>`;
+}
+
+
+const PSTORE = {};
+const LBL = {COMPLETIONS: 'Comp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', YPA: 'Yds/att', CAR: 'Carries', YPC: 'Yds/carry', LONG: 'Long', REC: 'Catches', YPR: 'Yds/catch', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', 'QB HUR': 'QB hurries', PD: 'Pass def.', FGM: 'FG made', FGA: 'FG att', XPM: 'XP made', XPA: 'XP att', PTS: 'Points'};
+async function usePlayers(y){
+  if (!PSTORE[y]) { const r = await fetch('players/' + y + '.json'); PSTORE[y] = await r.json(); }
+  return PSTORE[y];
+}
+const G = k => (s, a, b) => (s[a] || {})[b];
+const pct3 = v => v == null ? '–' : (v * 100).toFixed(1) + '%';
+const f1 = v => v == null ? '–' : (+v).toFixed(1);
+const f2 = v => v == null ? '–' : (+v).toFixed(2);
+const f3 = v => v == null ? '–' : (+v).toFixed(3);
+const i0 = v => v == null ? '–' : String(Math.round(v));
+const sg1 = v => v == null ? '–' : sgn(+v);
+const val = (p, a, b) => ((p.s || {})[a] || {})[b];
+const GROUPS = {
+  QB: {name: 'quarterbacks', q: ['pass', 'ATT', 120], sort: 'epaT', cols: [
+    ['epaT', 'EPA added', p => val(p, 'epa', 'allT'), sg1, 1], ['epa', 'EPA/play', p => val(p, 'epa', 'all'), f3, 1], ['adj', 'Adj. EPA/play', p => val(p, 'epa', 'adj'), f3, 1], ['yds', 'Pass yds', p => val(p, 'pass', 'YDS'), i0, 1],
+    ['td', 'TD', p => val(p, 'pass', 'TD'), i0, 1], ['int', 'INT', p => val(p, 'pass', 'INT'), i0, 0], ['pct', 'Comp %', p => val(p, 'pass', 'PCT'), pct3, 1],
+    ['ypa', 'Yds/att', p => val(p, 'pass', 'YPA'), f1, 1], ['ryds', 'Rush yds', p => val(p, 'rush', 'YDS'), i0, 1]]},
+  RB: {name: 'running backs', q: ['rush', 'CAR', 70], sort: 'epaT', cols: [
+    ['epaT', 'EPA added', p => val(p, 'epa', 'allT'), sg1, 1], ['repa', 'EPA/rush', p => val(p, 'epa', 'rush'), f3, 1], ['adj', 'Adj. EPA/play', p => val(p, 'epa', 'adj'), f3, 1], ['yds', 'Rush yds', p => val(p, 'rush', 'YDS'), i0, 1],
+    ['ypc', 'Yds/carry', p => val(p, 'rush', 'YPC'), f1, 1], ['td', 'Rush TD', p => val(p, 'rush', 'TD'), i0, 1], ['car', 'Carries', p => val(p, 'rush', 'CAR'), i0, 1],
+    ['rec', 'Rec yds', p => val(p, 'rec', 'YDS'), i0, 1], ['use', 'Usage', p => val(p, 'use', 'overall'), pct3, 1]]},
+  WR: {name: 'wide receivers', q: ['rec', 'REC', 20], sort: 'epaT', cols: [
+    ['epaT', 'EPA added', p => val(p, 'epa', 'allT'), sg1, 1], ['epa', 'EPA/play', p => val(p, 'epa', 'all'), f3, 1], ['adj', 'Adj. EPA/play', p => val(p, 'epa', 'adj'), f3, 1], ['yds', 'Rec yds', p => val(p, 'rec', 'YDS'), i0, 1],
+    ['rec', 'Catches', p => val(p, 'rec', 'REC'), i0, 1], ['ypr', 'Yds/catch', p => val(p, 'rec', 'YPR'), f1, 1], ['td', 'Rec TD', p => val(p, 'rec', 'TD'), i0, 1],
+    ['use', 'Usage', p => val(p, 'use', 'pass'), pct3, 1]]},
+  TE: {name: 'tight ends', q: ['rec', 'REC', 15], sort: 'epaT', cols: null},
+  DL: {name: 'defensive linemen', q: ['def', 'TOT', 15], sort: 'tfl', cols: [
+    ['tfl', 'TFL', p => val(p, 'def', 'TFL'), f1, 1], ['sacks', 'Sacks', p => val(p, 'def', 'SACKS'), f1, 1], ['hur', 'QB hurries', p => val(p, 'def', 'QB HUR'), i0, 1],
+    ['tot', 'Tackles', p => val(p, 'def', 'TOT'), i0, 1], ['pd', 'Pass def.', p => val(p, 'def', 'PD'), i0, 1]]},
+  LB: {name: 'linebackers', q: ['def', 'TOT', 30], sort: 'tot', cols: [
+    ['tot', 'Tackles', p => val(p, 'def', 'TOT'), i0, 1], ['solo', 'Solo', p => val(p, 'def', 'SOLO'), i0, 1], ['tfl', 'TFL', p => val(p, 'def', 'TFL'), f1, 1],
+    ['sacks', 'Sacks', p => val(p, 'def', 'SACKS'), f1, 1], ['pd', 'Pass def.', p => val(p, 'def', 'PD'), i0, 1], ['int', 'INT', p => val(p, 'int', 'INT'), i0, 1]]},
+  DB: {name: 'defensive backs', q: ['def', 'TOT', 25], sort: 'pd', cols: [
+    ['pd', 'Pass def.', p => val(p, 'def', 'PD'), i0, 1], ['int', 'INT', p => val(p, 'int', 'INT'), i0, 1], ['tot', 'Tackles', p => val(p, 'def', 'TOT'), i0, 1],
+    ['tfl', 'TFL', p => val(p, 'def', 'TFL'), f1, 1], ['iyds', 'INT yds', p => val(p, 'int', 'YDS'), i0, 1]]},
+  K: {name: 'kickers', q: ['kick', 'FGA', 8], sort: 'fgm', cols: [
+    ['fgm', 'FG made', p => val(p, 'kick', 'FGM'), i0, 1], ['fga', 'FG att', p => val(p, 'kick', 'FGA'), i0, 1], ['fgp', 'FG %', p => { const m = val(p, 'kick', 'FGM'), a = val(p, 'kick', 'FGA'); return a ? m / a : null; }, pct3, 1],
+    ['long', 'Long', p => val(p, 'kick', 'LONG'), i0, 1], ['pts', 'Points', p => val(p, 'kick', 'PTS'), i0, 1]]}
+};
+GROUPS.TE.cols = GROUPS.WR.cols;
+const qualifies = (p, y) => { const g = GROUPS[p.g]; const q = g.q; return (val(p, q[0], q[1]) || 0) >= q[2] * (y === 2020 ? 0.6 : 1); };
+let pState = {g: 'QB', sort: null, q: '', n: 50};
+function ranked(ps, g, colKey){
+  const col = GROUPS[g].cols.find(c => c[0] === colKey);
+  const pool = ps.filter(p => p.g === g && qualifies(p, SEASON) && col[2](p) != null);
+  pool.sort((a, b) => col[4] ? col[2](b) - col[2](a) : col[2](a) - col[2](b));
+  return pool;
+}
+async function players(){
+  $('#main').innerHTML = '<p class="dim">Loading players…</p>';
+  let ps; try { ps = await usePlayers(SEASON); } catch(e) { $('#main').innerHTML = '<p>Player data could not load. Refresh to try again.</p>'; return; }
+  const g = GROUPS[pState.g]; const sortKey = pState.sort && g.cols.some(c => c[0] === pState.sort) ? pState.sort : g.sort;
+  const col = g.cols.find(c => c[0] === sortKey);
+  let list = ranked(ps, pState.g, sortKey);
+  const lead = list[0];
+  hero(`<div class="hero"><div><h1>${lead ? esc(lead.name) + ' leads FBS ' + g.name + ' in ' + col[1] : 'No qualified ' + g.name}</h1><p>${SEASON} season${SEASON === CUR ? ' through Week ' + M.throughWeek : ''}. Qualified: at least ${Math.round(g.q[2] * (SEASON === 2020 ? 0.6 : 1))} ${({ATT: 'pass attempts', CAR: 'carries', REC: 'catches', TOT: 'tackles', FGA: 'field-goal tries'})[g.q[1]]}. Tap a column to re-sort.</p></div>${figs([[lead ? col[3](col[2](lead)) : '–', lead ? esc(lead.team) : ''], [String(list.length), 'qualified ' + g.name], [String(SEASON), 'season']])}</div>`);
+  const qq = pState.q.trim().toLowerCase();
+  const rows = (qq ? list.filter(p => p.name.toLowerCase().includes(qq) || p.team.toLowerCase().includes(qq)) : list);
+  const shown = rows.slice(0, pState.n);
+  $('#main').innerHTML = `<div class="controls"><div class="seg" role="group" aria-label="Position">${Object.keys(GROUPS).map(k => `<button data-g="${k}" class="${k === pState.g ? 'on' : ''}">${k}</button>`).join('')}</div>
+    <a class="more" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:0" href="#${H('pc--')}">Compare players</a>
+    <input id="pq" type="search" placeholder="Filter by player or team" value="${esc(pState.q)}" style="height:42px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);flex:1 1 200px;max-width:320px"></div>
+  <div class="scroll"><table class="ptab"><thead><tr><th>#</th><th>Player</th>${g.cols.map(c => `<th><button class="sortb ${c[0] === sortKey ? 'on' : ''}" data-s="${c[0]}">${c[1]}</button></th>`).join('')}</tr></thead><tbody>
+  ${shown.map(p => `<tr><td>${list.indexOf(p) + 1}</td><td><a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a><div class="tc">${esc(p.team)}</div></td>${g.cols.map(c => `<td class="${c[0] === sortKey ? 'pv' : ''}">${c[3](c[2](p))}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  ${rows.length > pState.n ? `<button class="more" id="pmore">Show all ${rows.length}</button>` : ''}
+  <p class="note">EPA added = total expected points added on the player's plays (garbage time removed); EPA/play is the per-play average. Usage = share of the team's plays (receivers: passing plays) that went to the player. Adj. EPA/play subtracts the average effect of the defenses each player faced (pass defenses for passing plays, run defenses for runs). Other stats are raw.</p>`;
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { pState = {g: b.dataset.g, sort: null, q: pState.q, n: 50}; players(); });
+  document.querySelectorAll('.sortb').forEach(b => b.onclick = () => { pState.sort = b.dataset.s; pState.n = 50; players(); });
+  const pq = $('#pq'); pq.oninput = () => { pState.q = pq.value; pState.n = 50; clearTimeout(pq._t); pq._t = setTimeout(() => { players().then(() => { const el = $('#pq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); }, 250); };
+  const pm = $('#pmore'); if (pm) pm.onclick = () => { pState.n = 9999; players(); };
+}
+async function player(id){
+  let ps; try { ps = await usePlayers(SEASON); } catch(e) { $('#main').innerHTML = '<p>Player data could not load.</p>'; return; }
+  const p = ps.find(x => x.id === id);
+  if (!p) { hero(''); $('#main').innerHTML = `<p>No ${SEASON} stats for this player. Try another season.</p>`; return; }
+  const g = GROUPS[p.g], t = BY[p.team], c = okColor(t?.color), bg = lum(c) > .6 ? '#10223a' : c;
+  const peers = ps.filter(x => x.g === p.g && qualifies(x, SEASON));
+  const q = qualifies(p, SEASON);
+  const pr = g.cols.map(col => { const v = col[2](p); if (v == null) return null;
+    const pool = peers.map(col[2]).filter(x => x != null); if (!pool.length) return null;
+    const better = pool.filter(x => col[4] ? x > v : x < v).length; const pct = Math.round(100 * (1 - better / pool.length));
+    return {col, v, rank: better + 1, n: pool.length, pct: Math.max(0, Math.min(100, pct))}; }).filter(Boolean);
+  const big = pr.slice(0, 4);
+  hero(`<div class="thead" style="background:${bg};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(p.name)}</div><div class="sub">${esc(p.pos)} · <a href="#${H(slug(p.team))}" style="color:inherit">${esc(p.team)}</a> · ${SEASON}</div>
+    <div class="big3">${big.map(b => `<div class="fig1"><div class="n">${b.col[3](b.v)}</div><div class="l">${b.col[1]}${q ? ', ' + ord(b.rank) + ' of ' + b.n : ''}</div></div>`).join('')}</div></div>`);
+  $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel"><h2>Compared with FBS ${g.name}</h2>
+    <p class="legend">Percentile among ${peers.length} qualified ${g.name}${q ? '' : ' (this player is below the qualifying minimum, so treat these as rough)'}. Further right is better.</p>
+    ${pr.map(b => `<div class="prow"><span>${b.col[1]}</span><span class="pbar2"><i style="width:${b.pct}%"></i></span><span class="num">${b.col[3](b.v)}</span></div>`).join('')}</section>
+    <section class="panel"><h2>Season line</h2><div class="scroll"><table><tbody>
+    ${[['pass', 'Passing', ['COMPLETIONS', 'ATT', 'YDS', 'TD', 'INT', 'YPA']], ['rush', 'Rushing', ['CAR', 'YDS', 'YPC', 'TD', 'LONG']], ['rec', 'Receiving', ['REC', 'YDS', 'YPR', 'TD', 'LONG']], ['def', 'Defense', ['TOT', 'SOLO', 'TFL', 'SACKS', 'QB HUR', 'PD', 'TD']], ['int', 'Interceptions', ['INT', 'YDS', 'TD']], ['kick', 'Kicking', ['FGM', 'FGA', 'LONG', 'XPM', 'XPA', 'PTS']]]
+      .filter(([k]) => p.s[k]).map(([k, label, keys]) => `<tr><td><b>${label}</b></td><td style="text-align:left;white-space:normal">${keys.filter(x => p.s[k][x] != null).map(x => `${LBL[x] || esc(x)} ${esc(p.s[k][x])}`).join(' · ')}</td></tr>`).join('')}
+    ${p.s.epa ? `<tr><td><b>EPA</b></td><td style="text-align:left;white-space:normal">${p.s.epa.allN || 0} plays · ${sg1(p.s.epa.allT)} total · ${f3(p.s.epa.all)} per play${p.s.epa.pass != null ? ' · pass ' + f3(p.s.epa.pass) : ''}${p.s.epa.rush != null ? ' · rush ' + f3(p.s.epa.rush) : ''}</td></tr>` : ''}
+    ${p.s.use ? `<tr><td><b>Usage</b></td><td style="text-align:left;white-space:normal">${pct3(p.s.use.overall)} of team plays${p.s.use.pass != null ? ' · ' + pct3(p.s.use.pass) + ' of passes' : ''}${p.s.use.rush != null ? ' · ' + pct3(p.s.use.rush) + ' of runs' : ''}</td></tr>` : ''}
+    </tbody></table></div><p class="note"><a href="#${H('pc-' + p.id + '-')}"><b>Compare with another ${esc(g.name.replace(/s$/, ''))}</b></a> · <a href="#${H(slug(p.team))}">${esc(p.team)} team page</a> · <a href="#${H('players')}">All ${g.name}</a></p></section></div>
+  <section class="panel" style="margin-top:26px"><h2>Career, 2020–2026</h2><div id="career" class="dim">Loading…</div></section>`;
+  careerTable(p);
+}
+async function teamLeaders(team){
+  const el = document.getElementById('leaders'); if (!el) return;
+  let ps; try { ps = await usePlayers(SEASON); } catch(e) { el.textContent = 'Player data could not load.'; return; }
+  const mine = ps.filter(p => p.team === team);
+  const top = (f, n) => mine.filter(p => f(p) != null && f(p) > 0).sort((a, b) => f(b) - f(a)).slice(0, n);
+  const blocks = [['Passing', top(p => val(p, 'pass', 'YDS'), 1), p => `${i0(val(p, 'pass', 'YDS'))} yds, ${i0(val(p, 'pass', 'TD'))} TD, ${i0(val(p, 'pass', 'INT'))} INT`],
+    ['Rushing', top(p => val(p, 'rush', 'YDS'), 2), p => `${i0(val(p, 'rush', 'YDS'))} yds, ${f1(val(p, 'rush', 'YPC'))} per carry`],
+    ['Receiving', top(p => val(p, 'rec', 'YDS'), 3), p => `${i0(val(p, 'rec', 'REC'))} catches, ${i0(val(p, 'rec', 'YDS'))} yds`],
+    ['Tackles', top(p => val(p, 'def', 'TOT'), 3), p => `${i0(val(p, 'def', 'TOT'))} tackles, ${f1(val(p, 'def', 'TFL'))} TFL`],
+    ['Sacks', top(p => val(p, 'def', 'SACKS'), 2), p => `${f1(val(p, 'def', 'SACKS'))} sacks`]];
+  el.innerHTML = `<div class="stats">${blocks.filter(b => b[1].length).map(([label, list, txt]) => `<div class="st"><div class="l" style="font-weight:600;color:var(--ink)">${label}</div>${list.map(p => `<div style="margin-top:6px"><a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a> <span class="dim">${esc(p.pos)}</span><div class="l">${txt(p)}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
+
+
+let CAREERS = null;
+async function useCareers(){ if (!CAREERS) { const r = await fetch('players/careers.json'); CAREERS = await r.json(); } return CAREERS; }
+const KPI_LABELS = {QB: ['Att', 'Pass yds', 'TD', 'INT', 'EPA/play', 'Adj. EPA/play'], RB: ['Carries', 'Rush yds', 'Rush TD', 'Rec yds', 'EPA/rush', 'Adj. EPA/play'],
+  WR: ['Catches', 'Rec yds', 'Rec TD', 'Yds/catch', 'EPA/play', 'Adj. EPA/play'], DL: ['Tackles', 'TFL', 'Sacks', 'QB hurries', 'Pass def.', 'INT'], K: ['FG made', 'FG att', 'Long', 'XP made', 'Points', 'XP att']};
+KPI_LABELS.TE = KPI_LABELS.WR; KPI_LABELS.LB = KPI_LABELS.DL; KPI_LABELS.DB = KPI_LABELS.DL;
+const kfmt = (lbl, v) => v == null ? '–' : (/EPA/.test(lbl) ? f3(v) : (/Yds\/catch|TFL|Sacks/.test(lbl) ? f1(v) : i0(v)));
+async function careerTable(p){
+  const el = document.getElementById('career'); if (!el) return;
+  let c; try { c = await useCareers(); } catch(e) { el.textContent = ''; return; }
+  const rows = c[p.id]; if (!rows) { el.innerHTML = '<p class="dim">Only one season of FBS data so far (2020–2026).</p>'; return; }
+  const lab = KPI_LABELS[p.g];
+  el.innerHTML = `<div class="scroll"><table><thead><tr><th>Season</th><th>Team</th>${lab.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => { const y = r[0]; const href = '#' + (y === CUR ? 'p-' + p.id : 'y' + y + '-p-' + p.id); const kl = KPI_LABELS[r[3]] || lab;
+      return `<tr${y === SEASON ? ' style="font-weight:700"' : ''}><td><a href="${href}">${y}</a></td><td style="text-align:left">${esc(r[1])}</td>${r.slice(4).map((v, i) => `<td>${kfmt(kl[i], v)}</td>`).join('')}</tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+async function comparePlayers(a, b){
+  let ps; try { ps = await usePlayers(SEASON); } catch(e) { $('#main').innerHTML = '<p>Player data could not load.</p>'; return; }
+  const A = ps.find(x => x.id === a), B2 = ps.find(x => x.id === b);
+  const g = (A || B2 || {}).g || pState.g; const G2 = GROUPS[g];
+  const pool = ps.filter(x => x.g === g);
+  const sortCol = G2.cols.find(c => c[0] === G2.sort);
+  const opts = pool.slice().sort((x, y) => (qualifies(y, SEASON) - qualifies(x, SEASON)) || ((sortCol[2](y) ?? -1e9) - (sortCol[2](x) ?? -1e9)));
+  const label = x => `${x.name} (${x.team})`;
+  const byLabel = {}; opts.forEach(x => byLabel[label(x)] = x.id);
+  const peers = pool.filter(x => qualifies(x, SEASON));
+  const pctOf = (col, v) => { if (v == null) return null; const vals = peers.map(col[2]).filter(x => x != null); if (!vals.length) return null; const better = vals.filter(x => col[4] ? x > v : x < v).length; return Math.round(100 * (1 - better / vals.length)); };
+  const head = (P, side) => { if (!P) return `<div class="cmphead"><div class="dim">Pick a ${esc(G2.name.replace(/s$/, ''))}</div></div>`; const t = BY[P.team], c = okColor(t?.color);
+    return `<div class="cmphead" style="border-top:6px solid ${c}"><a href="#${H('p-' + P.id)}"><b>${esc(P.name)}</b></a><div class="tc">${esc(P.pos)} · ${esc(P.team)}${t ? ' · UNIQ No. ' + t.powerRk : ''}</div></div>`; };
+  const both = A && B2;
+  const colA = A ? barColor(BY[A.team]) : '#5b6b7f', colB = B2 ? barColor(BY[B2.team]) : '#5b6b7f';
+  const sameName = both && A.id === B2.id;
+  hero(`<div class="hero"><div><h1>${both ? esc(A.name) + ' vs ' + esc(B2.name) : 'Compare ' + esc(G2.name)}</h1><p>${SEASON} season. Same-position comparison: each stat shows both players' values and where they rank among ${peers.length} qualified ${esc(G2.name)}.</p></div>${figs(both ? [[String(G2.cols.filter(c => { const va = c[2](A), vb = c[2](B2); return va != null && vb != null && (c[4] ? va > vb : va < vb); }).length), esc(A.name.split(' ').slice(-1)[0]) + ' leads'], [String(G2.cols.filter(c => { const va = c[2](A), vb = c[2](B2); return va != null && vb != null && (c[4] ? vb > va : vb < va); }).length), esc(B2.name.split(' ').slice(-1)[0]) + ' leads'], [String(G2.cols.length), 'stats compared']] : [[String(peers.length), 'qualified'], [String(SEASON), 'season'], [g, 'position']])}</div>`);
+  $('#main').innerHTML = `<section class="panel"><h2>Pick two ${esc(G2.name)}</h2>
+    <div class="cmp"><label>Player 1<input id="ca" list="plist" value="${A ? esc(label(A)) : ''}" placeholder="Type a name" class="pin"></label><span class="dim" style="padding-bottom:10px">vs</span><label>Player 2<input id="cb" list="plist" value="${B2 ? esc(label(B2)) : ''}" placeholder="Type a name" class="pin"></label></div>
+    <datalist id="plist">${opts.map(x => `<option value="${esc(label(x))}"></option>`).join('')}</datalist>
+    <div class="seg" role="group" aria-label="Position">${Object.keys(GROUPS).map(k => `<button data-cg="${k}" class="${k === g ? 'on' : ''}">${k}</button>`).join('')}</div></section>
+  ${both && !sameName ? `<section class="panel" style="margin-top:22px"><div class="cmpgrid">${head(A)}<div></div>${head(B2)}</div>
+    ${G2.cols.map(c => { const va = c[2](A), vb = c[2](B2); const aw = va != null && vb != null && (c[4] ? va > vb : va < vb), bw = va != null && vb != null && (c[4] ? vb > va : vb < va);
+      const pa = pctOf(c, va), pb = pctOf(c, vb);
+      return `<div class="cmprow"><div class="cv l ${aw ? 'win' : ''}"><span class="num">${c[3](va)}</span><span class="mb"><i style="width:${pa ?? 0}%;margin-left:auto${aw ? ';background:' + colA : ''}"></i></span></div><div class="cl">${c[1]}</div><div class="cv ${bw ? 'win' : ''}"><span class="mb"><i style="width:${pb ?? 0}%${bw ? ';background:' + colB : ''}"></i></span><span class="num">${c[3](vb)}</span></div></div>`; }).join('')}
+    <p class="note">Bars show each player's percentile among qualified ${esc(G2.name)}; the better value is bold. Adj. EPA/play corrects for the defenses each player faced.</p></section>` : ''}`;
+  const go = () => { const ia = byLabel[$('#ca').value] || (A && A.id) || '', ib = byLabel[$('#cb').value] || (B2 && B2.id) || ''; location.hash = H('pc-' + ia + '-' + ib); };
+  $('#ca').onchange = go; $('#cb').onchange = go;
+  document.querySelectorAll('[data-cg]').forEach(bt => bt.onclick = () => { pState.g = bt.dataset.cg; location.hash = H('pc--'); });
+}
+
+let confSel = null;
+function conferences(){
+  const groups = {};
+  T.forEach(t => { if (t.conf && t.conf !== 'FBS Independents') (groups[t.conf] = groups[t.conf] || []).push(t); });
+  const confs = Object.entries(groups).map(([c, ts]) => ({c, ts, avg: ts.reduce((a, t) => a + t.power, 0) / ts.length, best: [...ts].sort((a, b) => b.power - a.power)[0]})).sort((a, b) => b.avg - a.avg);
+  if (!confSel || !groups[confSel]) confSel = confs[0].c;
+  const champs = SM().champs || {};
+  const top = confs[0];
+  hero(`<div class="hero"><div><h1>The ${esc(top.c)} is the strongest conference${SEASON !== CUR ? ' of ' + SEASON : ''}</h1><p>Average UNIQ Power ${sgn(top.avg)} across ${top.ts.length} teams. Tap a conference to see its standings.</p></div>${figs([[String(confs.length), 'FBS conferences'], [sgn(top.avg), esc(top.c) + ' average'], [sgn(confs[confs.length - 1].avg), esc(confs[confs.length - 1].c)]])}</div>`);
+  const mx = Math.max(...confs.map(x => Math.abs(x.avg)), 10);
+  const sel = groups[confSel].slice().sort((a, b) => ((b.confW - b.confL) - (a.confW - a.confL)) || (b.power - a.power));
+  const tg = SEASON === CUR ? UP.filter(g => /Championship/.test(g.notes || '') && (BY[g.home]?.conf === confSel || BY[g.away]?.conf === confSel)) : [];
+  $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel"><h2>Conference strength</h2><p class="legend">Average UNIQ Power of each conference's teams. 0 = average FBS team.</p>
+    ${confs.map(x => { const w = Math.abs(x.avg) / mx * 50, l = x.avg >= 0 ? 50 : 50 - w; return `<button class="cbar ${x.c === confSel ? 'on' : ''}" data-c="${esc(x.c)}"><span class="tn">${esc(x.c)}</span><span class="track"><i class="z" style="left:50%"></i><i style="left:${l}%;width:${w}%;background:${x.c === confSel ? 'var(--or)' : 'var(--off)'}"></i></span><span class="num pv">${sgn(x.avg)}</span></button>`; }).join('')}</section>
+  <section class="panel"><h2>${esc(confSel)} standings</h2>
+    ${champs[confSel] ? `<p>Champion: <a href="#${H(slug(champs[confSel]))}"><b>${esc(champs[confSel])}</b></a></p>` : ''}
+    ${tg.map(g => `<p>Title game: <b>${esc(g.away)}</b> vs <b>${esc(g.home)}</b>. UNIQ: ${esc(g.spread >= 0 ? g.home : g.away)} ${Math.round(Math.max(g.homeWin, 1 - g.homeWin) * 100)}% to win.</p>`).join('')}
+    <div class="scroll"><table><thead><tr><th>Team</th><th>Conf</th><th>Overall</th><th>UNIQ</th><th>Rank</th><th>Résumé</th></tr></thead><tbody>
+    ${sel.map(t => `<tr><td><a href="#${H(slug(t.team))}">${esc(t.team)}</a>${champs[confSel] === t.team ? ' <span class="crown">champ</span>' : ''}</td><td>${t.confW ?? 0}-${t.confL ?? 0}</td><td>${t.w}-${t.l}</td><td>${sgn(t.power)}</td><td>${t.powerRk}</td><td>${t.resumeRk}</td></tr>`).join('')}
+    </tbody></table></div><p class="note">Conference record excludes the title game. Ties are broken here by UNIQ Power, not by official tiebreakers.</p></section></div>`;
+  document.querySelectorAll('.cbar').forEach(b => b.onclick = () => { confSel = b.dataset.c; conferences(); });
+}
+
+async function route(){
+  let h = location.hash.slice(1) || 'rankings', y = CUR;
+  const m = h.match(/^y(20\d\d)(?:-(.*))?$/);
+  if (m && SEASONS.includes(+m[1])) { y = +m[1]; h = m[2] || 'rankings'; }
+  if (['matchups'].includes(h)) y = CUR;
+  if (y !== SEASON || !T.length) { try { await useSeason(y); } catch(e) { $('#main').innerHTML = '<p>That season could not load. Refresh to try again.</p>'; return; } }
+  document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.v === h); const v = a.dataset.v; a.setAttribute('href', '#' + (['matchups', 'method', 'feedback'].includes(v) ? v : H(v))); });
+  document.querySelector('.logo').setAttribute('href', '#' + H('rankings'));
+  if (h === 'matchups') matchups(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
+  else { const t = T.find(x => slug(x.team) === h); if (t) team(t); else rankings(); }
+  window.scrollTo(0, 0);
+}
+
+const q = $('#q'), sg = $('#sugg');
+q.oninput = () => { const v = q.value.trim().toLowerCase(); if (!v) { sg.hidden = true; return; }
+  const hits = T.filter(t => t.team.toLowerCase().includes(v) || (t.mascot || '').toLowerCase().includes(v) || String(t.abbr).toLowerCase() === v).slice(0, 5);
+  const pl = v.length >= 3 && PSTORE[SEASON] ? PSTORE[SEASON].filter(p => p.name.toLowerCase().includes(v)).slice(0, 5) : [];
+  if (v.length >= 3 && !PSTORE[SEASON]) usePlayers(SEASON).then(() => q.oninput()).catch(() => {});
+  sg.innerHTML = (hits.length || pl.length) ? hits.map(t => `<a href="#${H(slug(t.team))}">${esc(t.team)} <span class="dim">· ${ord(t.powerRk)}</span></a>`).join('') + pl.map(p => `<a href="#${H('p-' + p.id)}">${esc(p.name)} <span class="dim">· ${esc(p.pos)}, ${esc(p.team)}</span></a>`).join('') : '<a>No team or player found</a>'; sg.hidden = false; };
+sg.onclick = () => { sg.hidden = true; q.value = ''; };
+q.onkeydown = e => { if (e.key === 'Enter') { const a = sg.querySelector('a[href]'); if (a) { location.hash = a.getAttribute('href'); sg.hidden = true; q.value = ''; } } };
+
+{
+  const sel = document.getElementById('season');
+  sel.innerHTML = SEASONS.map(y => `<option value="${y}">${y}</option>`).join('');
+  sel.value = String(CUR);
+  sel.onchange = () => {
+    const y = +sel.value; const cur = location.hash.slice(1).replace(/^y20\d\d-?/, '') || 'rankings';
+    const keep = ['rankings', 'conferences'].includes(cur) || /^[a-z0-9-]+$/.test(cur) ? cur : 'rankings';
+    const target = ['matchups', 'method', 'feedback'].includes(keep) ? 'rankings' : keep;
+    location.hash = y === CUR ? target : (target === 'rankings' ? 'y' + y : 'y' + y + '-' + target);
+  };
+  route().then(() => window.addEventListener('hashchange', route));
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+{
+ "params": {
+  "w": 0.5,
+  "c": 2,
+  "s": 1.0,
+  "hfa": 3.5,
+  "f2020": 1.0,
+  "newteam": -10.0
+ },
+ "sd": 15.0,
+ "results": {
+  "2020": {
+   "label": "2020",
+   "games": 542,
+   "winner_pct": 73.2,
+   "mae": 13.29,
+   "brier": 0.1788,
+   "elo_games": 508,
+   "elo_winner_pct": 71.5,
+   "uniq_winner_pct_same": 71.9,
+   "elo_brier": 0.1905,
+   "uniq_brier_same": 0.1877
+  },
+  "2021": {
+   "label": "2021",
+   "games": 849,
+   "winner_pct": 73.7,
+   "mae": 14.36,
+   "brier": 0.1768,
+   "elo_games": 740,
+   "elo_winner_pct": 71.5,
+   "uniq_winner_pct_same": 71.4,
+   "elo_brier": 0.1919,
+   "uniq_brier_same": 0.1885
+  },
+  "2022": {
+   "label": "2022",
+   "games": 854,
+   "winner_pct": 71.9,
+   "mae": 13.83,
+   "brier": 0.1787,
+   "elo_games": 734,
+   "elo_winner_pct": 67.4,
+   "uniq_winner_pct_same": 68.5,
+   "elo_brier": 0.2092,
+   "uniq_brier_same": 0.1962
+  },
+  "2023": {
+   "label": "2023",
+   "games": 868,
+   "winner_pct": 76.8,
+   "mae": 12.86,
+   "brier": 0.1591,
+   "elo_games": 750,
+   "elo_winner_pct": 72.5,
+   "uniq_winner_pct_same": 73.7,
+   "elo_brier": 0.1829,
+   "uniq_brier_same": 0.1784
+  },
+  "2024": {
+   "label": "2024",
+   "games": 873,
+   "winner_pct": 72.5,
+   "mae": 13.63,
+   "brier": 0.1716,
+   "elo_games": 752,
+   "elo_winner_pct": 69.3,
+   "uniq_winner_pct_same": 68.9,
+   "elo_brier": 0.1991,
+   "uniq_brier_same": 0.1923
+  },
+  "2025": {
+   "label": "2025",
+   "games": 888,
+   "winner_pct": 76.9,
+   "mae": 13.25,
+   "brier": 0.1604,
+   "elo_games": 762,
+   "elo_winner_pct": 70.6,
+   "uniq_winner_pct_same": 73.9,
+   "elo_brier": 0.1889,
+   "uniq_brier_same": 0.1795
+  },
+  "2026": {
+   "label": "2026",
+   "games": 891,
+   "winner_pct": 73.0,
+   "mae": 13.86,
+   "brier": 0.1704,
+   "elo_games": 764,
+   "elo_winner_pct": 71.2,
+   "uniq_winner_pct_same": 69.4,
+   "elo_brier": 0.1994,
+   "uniq_brier_same": 0.1906
+  },
+  "train": {
+   "label": "2021-24 tuning",
+   "games": 3444,
+   "winner_pct": 73.8,
+   "mae": 13.67,
+   "brier": 0.1715,
+   "elo_games": 2976,
+   "elo_winner_pct": 70.2,
+   "uniq_winner_pct_same": 70.6,
+   "elo_brier": 0.1957,
+   "uniq_brier_same": 0.1888
+  },
+  "all": {
+   "label": "2020-25 all",
+   "games": 4874,
+   "winner_pct": 74.3,
+   "mae": 13.55,
+   "brier": 0.1703,
+   "elo_games": 4246,
+   "elo_winner_pct": 70.4,
+   "uniq_winner_pct_same": 71.4,
+   "elo_brier": 0.1939,
+   "uniq_brier_same": 0.187
+  },
+  "byweek": {
+   "Weeks 1-3": {
+    "label": "Weeks 1-3",
+    "games": 1285,
+    "winner_pct": 80.9,
+    "mae": 15.77,
+    "brier": 0.1336,
+    "elo_games": 769,
+    "elo_winner_pct": 72.3,
+    "uniq_winner_pct_same": 72.4,
+    "elo_brier": 0.1839,
+    "uniq_brier_same": 0.1823
+   },
+   "Weeks 4-7": {
+    "label": "Weeks 4-7",
+    "games": 1263,
+    "winner_pct": 72.3,
+    "mae": 12.79,
+    "brier": 0.1843,
+    "elo_games": 1193,
+    "elo_winner_pct": 69.8,
+    "uniq_winner_pct_same": 70.9,
+    "elo_brier": 0.2016,
+    "uniq_brier_same": 0.1928
+   },
+   "Weeks 8-11": {
+    "label": "Weeks 8-11",
+    "games": 1311,
+    "winner_pct": 70.9,
+    "mae": 12.69,
+    "brier": 0.1875,
+    "elo_games": 1293,
+    "elo_winner_pct": 69.4,
+    "uniq_winner_pct_same": 70.5,
+    "elo_brier": 0.1999,
+    "uniq_brier_same": 0.1891
+   },
+   "Weeks 12+": {
+    "label": "Weeks 12+",
+    "games": 1015,
+    "winner_pct": 72.8,
+    "mae": 12.79,
+    "brier": 0.1769,
+    "elo_games": 991,
+    "elo_winner_pct": 71.0,
+    "uniq_winner_pct_same": 72.1,
+    "elo_brier": 0.1844,
+    "uniq_brier_same": 0.1811
+   }
+  }
+ }
+}

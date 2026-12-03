@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNIQ Sports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a sports-analytics product, dense and exact
+   IDEA the UNIQ app itself: a shipped rankings product, power ratings like a federation table
+   PICTURE the ranked board, each team's rating drawn as a bar split into offense and defense
+   COLOUR sky band #4fb3e8, white ground, ink #10223a, orange #ff7a1a for what matters; night #0b1726
+   TYPE Outfit 600 display + Inter text
+   LAYOUT sky band with title and key figures, board beneath; phone: one column, team pages stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#4d5f75,#9fb2c8);--sky:light-dark(#4fb3e8,#14476e);--skyink:light-dark(#0b1d33,#eaf4fc);--line:light-dark(#dde5ee,#20334b);--soft:light-dark(#f2f7fb,#112238);--or:#ff7a1a;--off:light-dark(#1f7fc0,#5cb8f0);--def:light-dark(#10223a,#c8d6e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:600;text-wrap:balance}
+h2{font-size:22px;font-weight:600;margin-bottom:10px}
+h3{font-size:17px;font-weight:600}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{background:var(--sky);color:var(--skyink)}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.logo{font-family:Outfit,sans-serif;font-weight:700;font-size:24px;letter-spacing:-.03em;text-decoration:none}
+.logo b{color:var(--or)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{text-decoration:none;padding:9px 12px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+nav a.on{background:color-mix(in srgb,var(--skyink) 14%,transparent)}
+.search{margin-left:auto;position:relative;flex:1 1 200px;max-width:280px}
+.search input{width:100%;height:42px;border-radius:999px;border:1px solid color-mix(in srgb,var(--skyink) 30%,transparent);background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--ink);padding:0 16px;font-size:16px}
+.sugg{position:absolute;top:46px;left:0;right:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;z-index:5;overflow:hidden;box-shadow:0 6px 18px rgb(0 0 0/.12)}
+.sugg a{display:block;padding:10px 14px;text-decoration:none}
+.sugg a:hover,.sugg a:focus{background:var(--soft)}
+.hero{padding-top:18px;padding-bottom:26px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:end}
+.hero p{margin:8px 0 0;color:color-mix(in srgb,var(--skyink) 80%,transparent);max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig1{background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);border-radius:14px;padding:12px 14px}
+.fig1 .n{font-family:Outfit,sans-serif;font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1;white-space:nowrap}
+.fig1 .l{font-size:13px;color:var(--mut)}
+main{padding-top:22px;padding-bottom:48px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 13px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;min-height:38px;color:var(--mut)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+select{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:15px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.legend{font-size:13px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin:0 0 8px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.board{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1.5fr) 3.4em minmax(120px,1.6fr) 3.6em 3.6em 3.8em;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);text-decoration:none;cursor:pointer}
+.row:hover{background:var(--soft)}
+.row.head{font-size:12px;color:var(--mut);cursor:default;font-weight:600;padding-top:8px;padding-bottom:8px}
+.row.head:hover{background:none}
+.rk{font-family:Outfit,sans-serif;font-weight:600;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.tm{display:flex;align-items:center;gap:9px}
+.chip{width:28px;height:28px;border-radius:7px;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:-.02em}
+.tn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pbar{position:relative;height:18px}
+.pbar .z{position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--line)}
+.pbar .s{position:absolute;top:3px;height:12px}
+.pv{font-family:Outfit,sans-serif;font-weight:600;font-size:17px}
+.dim{color:var(--mut);font-size:13px}
+.more{margin-top:14px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.thead{padding-top:22px;padding-bottom:22px;color:#fff}
+.thead .tn2{font-size:clamp(30px,5vw,48px);font-weight:600;line-height:1.05}
+.thead .sub{opacity:.9;margin-top:4px}
+.big3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.big3 .fig1{background:rgb(255 255 255/.94);color:#10223a}
+.big3 .fig1 .l{color:#4d5f75}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.panel{border-top:2px solid var(--ink);padding-top:12px}
+.chart{position:relative;height:240px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;font-size:12px;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.up{color:light-dark(#0b7a3b,#5fd28d);font-weight:600}
+.dn{color:light-dark(#c2410c,#ff9a5a);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.st{background:var(--soft);border-radius:12px;padding:10px 12px}
+.st .n{font-family:Outfit,sans-serif;font-size:22px;font-weight:600}
+.st .l{font-size:13px;color:var(--mut)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.wpb{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex}
+.wpb i{display:block;height:100%}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end;margin:10px 0 16px}
+.cmp select{width:100%}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.prose{max-width:70ch}
+.prose p,.prose li{margin:0 0 10px}
+.badge{display:inline-block;background:var(--or);color:#10223a;font-weight:700;font-size:12px;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}.big3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.game{grid-template-columns:minmax(0,1fr)}.game>.num{text-align:left}.search{max-width:none;order:3;flex-basis:100%}.row{grid-template-columns:1.8em minmax(0,1.3fr) minmax(80px,1fr) 3.2em;gap:8px}.row .hm{display:none}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.fig1 .n{font-size:22px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.pbar .s{transition:width .35s ease,left .35s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap pad bar">
+    <a class="logo" href="#rankings">UNIQ<b>.</b></a>
+    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#method" data-v="method">Method</a></nav>
+    <div class="search"><input id="q" type="search" placeholder="Find a team" autocomplete="off" aria-label="Find a team"><div class="sugg" id="sugg" hidden></div></div>
+  </div>
+  <div id="hero" class="wrap pad"></div>
+</header>
+<main class="wrap pad" id="main"><p class="dim" id="loading">Loading 2026 team data…</p></main>
+<script id="inline" type="application/json">__INLINE__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('inline').textContent);
+const M = D.meta, UP = D.upcoming;
+let T = [], BY = {}, state = {sort:'power', adj:true, conf:'All', n:25};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+const phi = x => { const t = 1/(1+0.2316419*Math.abs(x)); const d = 0.3989423*Math.exp(-x*x/2); const p = d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return x > 0 ? 1-p : p; };
+const wp = s => phi(s / M.sd);
+const okColor = c => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#5b6b7f';
+const lum = c => { const n = parseInt(c.slice(1),16); return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255; };
+const chip = t => { const c = okColor(t.color); return `<span class="chip" style="background:${c};color:${lum(c) > .6 ? '#10223a' : '#fff'}">${esc(String(t.abbr).slice(0,4))}</span>`; };
+const ord = n => n + (['th','st','nd','rd'][(n%100-20)%10] || ['th','st','nd','rd'][n%100] || 'th');
+
+function hero(html){ $('#hero').innerHTML = html; }
+function figs(list){ return `<div class="figs">${list.map(f => `<div class="fig1"><div class="n">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('')}</div>`; }
+
+const SORTS = {power:['UNIQ Power', t => t.powerRk], resume:['Résumé', t => t.resumeRk], off:['Offense', t => state.adj ? t.offRk : t.offRawRk], def:['Defense', t => state.adj ? t.defRk : t.defRawRk], sos:['Schedule', t => t.sosRk]};
+
+function rankings(){
+  const top = T.find(t => t.powerRk === 1), res1 = T.find(t => t.resumeRk === 1);
+  hero(`<div class="hero"><div><h1>${esc(top.team)} is No. 1 in the UNIQ Power Rating through Week ${M.throughWeek}</h1><p>A ${top.power.toFixed(1)}-point edge on an average FBS team, neutral field. ${esc(res1.team)} (${res1.w}-${res1.l}) has the best résumé. Power predicts the next game, résumé measures what's been earned.</p></div>${figs([[sgn(top.power), esc(top.team) + ', No. 1 power'], [M.multi.all.winner_pct + '%', 'winners picked, 2020–25 test'], [M.multi.all.mae.toFixed(1), 'avg. points off, same test']])}</div>`);
+  const confs = ['All', ...[...new Set(T.map(t => t.conf))].sort()];
+  const list = T.filter(t => state.conf === 'All' || t.conf === state.conf).sort((a,b) => SORTS[state.sort][1](a) - SORTS[state.sort][1](b));
+  const shown = list.slice(0, state.n);
+  const rk = t => SORTS[state.sort][1](t);
+  const mx = 35;
+  $('#main').innerHTML = `
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Sort by">${Object.entries(SORTS).map(([k,v]) => `<button data-sort="${k}" class="${state.sort===k?'on':''}">${v[0]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Opponent adjustment"><button data-adj="1" class="${state.adj?'on':''}">Adjusted</button><button data-adj="0" class="${!state.adj?'on':''}">Raw</button></div>
+    <select id="conf" aria-label="Conference">${confs.map(c => `<option ${c===state.conf?'selected':''}>${esc(c)}</option>`).join('')}</select>
+  </div>
+  <p class="legend"><span><i class="sw" style="background:var(--off)"></i>Offense points</span><span><i class="sw" style="background:var(--def)"></i>Defense points</span><span>Bar = UNIQ Power vs average FBS team (0)</span></p>
+  <div class="board" role="list">
+    <div class="row head"><span class="num">#</span><span>Team</span><span class="num hm">Rec</span><span>UNIQ Power</span><span class="num">Pwr</span><span class="num hm">Rés.</span><span class="num hm">Proj.</span></div>
+    ${shown.map(t => {
+      const o = t.off, d = t.def, start = 50 + Math.min(0, o) / mx * 50 + Math.min(0, d) / mx * 50;
+      const wo = Math.abs(o) / mx * 50, wd = Math.abs(d) / mx * 50;
+      const lo = o >= 0 ? 50 : 50 + o/mx*50, ld = d >= 0 ? 50 + Math.max(0,o)/mx*50 : 50 + (Math.min(0,o)+d)/mx*50;
+      return `<a class="row" role="listitem" href="#${slug(t.team)}"><span class="rk">${rk(t)}</span><span class="tm">${chip(t)}<span><div class="tn">${esc(t.team)}</div><div class="tc">${esc(t.conf)}</div></span></span><span class="num hm">${t.w}-${t.l}</span><span class="pbar" title="Offense ${sgn(o)}, defense ${sgn(d)}"><i class="z"></i><i class="s" style="left:${lo}%;width:${wo}%;background:var(--off)"></i><i class="s" style="left:${ld}%;width:${wd}%;background:var(--def)"></i></span><span class="num pv">${sgn(t.power)}</span><span class="num hm">${t.resumeRk}</span><span class="num hm" title="10th–90th percentile ${t.proj.lo}–${t.proj.hi}">${t.proj.med}</span></a>`;
+    }).join('')}
+  </div>
+  ${list.length > state.n ? `<button class="more" id="more">Show all ${list.length} teams</button>` : ''}
+  <p class="note">Pwr = UNIQ Power Rating in points. Rés. = résumé rank (wins vs what a No. 25 team would expect against the same schedule). Proj. = projected final résumé rank after championship week, median of 10,000 simulations. Off/def sorts use ${state.adj ? 'opponent-adjusted points per game' : 'raw EPA per play'}.</p>`;
+  document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort = b.dataset.sort; rankings(); });
+  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { state.adj = b.dataset.adj === '1'; rankings(); });
+  $('#conf').onchange = e => { state.conf = e.target.value; state.n = 25; rankings(); };
+  const m = $('#more'); if (m) m.onclick = () => { state.n = 999; rankings(); };
+}
+
+function histChart(el, t){
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight, L = 40, R = 46, Tp = 14, B = 26;
+    const pts = t.hist, ys = pts.map(p => p[1]);
+    let lo = Math.floor(Math.min(...ys, 0) / 5) * 5, hi = Math.ceil(Math.max(...ys, 0) / 5) * 5; if (hi === lo) hi += 5;
+    const x = w => L + (w - pts[0][0]) / (pts[pts.length-1][0] - pts[0][0]) * (W - L - R);
+    const y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B);
+    const step = (hi - lo) > 30 ? 10 : 5; let grid = '';
+    for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===0?'stroke-width="2"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v>0?'+':''}${v}</text>`;
+    const every = W < 520 ? 2 : 1;
+    const xl = pts.filter((p,i) => i % every === 0).map(p => `<text x="${x(p[0])}" y="${H-6}" text-anchor="middle">${W<520?'':'Wk '}${p[0]}</text>`).join('');
+    const path = pts.map((p,i) => `${i?'L':'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+    const last = pts[pts.length-1];
+    el.innerHTML = `<svg role="img" aria-label="UNIQ Power by week">${grid}${xl}<path d="${path}" fill="none" stroke="var(--or)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.5" fill="var(--or)"><title>Week ${p[0]}: ${sgn(p[1])} (No. ${p[2]})</title></circle>`).join('')}<text x="${x(last[0])+8}" y="${y(last[1])+4}" style="fill:var(--ink);font-weight:600">${sgn(last[1])}</text></svg>`;
+  };
+  const ro = new ResizeObserver(draw); ro.observe(el);
+}
+
+function team(t){
+  const c = okColor(t.color), dark = lum(c) > .6 ? '#10223a' : c;
+  hero(`<div class="thead" style="background:${dark};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(t.team)}</div><div class="sub">${esc(t.mascot || '')} · ${esc(t.conf)} · ${t.w}-${t.l}</div>
+  <div class="big3">${[[sgn(t.power), `UNIQ Power, ${ord(t.powerRk)}`], [ord(t.resumeRk), 'Résumé rank'], [ord(t.proj.med), `Projected (${t.proj.lo}–${t.proj.hi})`], [ord(t.sosRk), `Schedule (opp. avg ${sgn(t.sos)})`]].map(f => `<div class="fig1"><div class="n">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('')}</div></div>`);
+  const m = t.metrics, rows = [['EPA per play','ppa',3],['Success rate','sr',1],['Explosiveness','xpl',2],['Rushing EPA/play','rush',3],['Passing EPA/play','pass',3]];
+  const fmt = (k,v) => k === 'sr' ? (v*100).toFixed(1)+'%' : v.toFixed(k === 'xpl' ? 2 : 3);
+  const mv = (raw, adj) => { const d = raw - adj; return d === 0 ? '' : `<span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`; };
+  const next = UP.filter(g => g.home === t.team || g.away === t.team);
+  const s = t.season, pre = (M.prior2026 || {})[t.team] ?? t.prior2025, delta = t.power - pre;
+  $('#main').innerHTML = `
+  <div class="grid2" style="margin-top:0">
+    <section class="panel"><h2>Rating by week</h2><div class="chart" id="hc"></div><p class="note">UNIQ Power after each week. Started 2026 from a preseason rating of ${sgn(pre)}; ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta).toFixed(1)} since.</p></section>
+    <section class="panel"><h2>Offense and defense</h2>
+      <div class="stats" style="margin-bottom:12px"><div class="st"><div class="n">${sgn(t.off)}</div><div class="l">Offense pts/game, ${ord(t.offRk)}</div></div><div class="st"><div class="n">${sgn(t.def)}</div><div class="l">Defense pts/game, ${ord(t.defRk)}</div></div></div>
+      <div class="scroll"><table><thead><tr><th>Opponent-adjusted</th><th>Off.</th><th>Rank</th><th>Def.</th><th>Rank</th></tr></thead><tbody>
+      ${rows.map(([n,k]) => `<tr><td>${n}</td><td>${fmt(k,m[k].offAdj)}</td><td>${m[k].offAdjRk}</td><td>${fmt(k,m[k].defAdj)}</td><td>${m[k].defAdjRk}</td></tr>`).join('')}
+      </tbody></table></div>
+      <details style="margin-top:10px"><summary>Raw values (before opponent adjustment)</summary><div class="scroll"><table><thead><tr><th>Raw</th><th>Off.</th><th>Rank</th><th>Def.</th><th>Rank</th></tr></thead><tbody>
+      ${rows.map(([n,k]) => `<tr><td>${n}</td><td>${fmt(k,m[k].offRaw)}</td><td>${m[k].offRawRk} ${mv(m[k].offRawRk, m[k].offAdjRk)}</td><td>${fmt(k,m[k].defRaw)}</td><td>${m[k].defRawRk} ${mv(m[k].defRawRk, m[k].defAdjRk)}</td></tr>`).join('')}
+      </tbody></table></div><p class="note">Arrows show how many spots the adjusted rank differs from raw. Defense values are what opponents managed, so lower is better.</p></details>
+    </section>
+  </div>
+  ${next.length ? `<section class="panel" style="margin-top:26px"><h2>Next game <span class="badge">UNIQ Matchups</span></h2>${next.map(gameRow).join('')}</section>` : ''}
+  <section class="panel" style="margin-top:26px"><h2>Season stats</h2><div class="stats">${[[s.ypg,'Yards per game'],[s.oppYpg,'Yards allowed per game'],[(s.toMargin>0?'+':'')+s.toMargin,'Turnover margin'],[s.third+'%','3rd-down conversion'],[s.thirdOpp+'%','Opp. 3rd-down conversion'],[s.sacks,'Sacks'],[s.tfl,'Tackles for loss'],[s.pens,'Penalty yards per game']].map(x => `<div class="st"><div class="n">${esc(x[0])}</div><div class="l">${x[1]}</div></div>`).join('')}</div></section>
+  <section class="panel" style="margin-top:26px"><h2>Game log</h2><div class="scroll"><table><thead><tr><th>Opponent</th><th>Wk</th><th>Result</th><th>Opp. UNIQ</th><th>Off. EPA</th><th>Def. EPA</th></tr></thead><tbody>
+  ${t.log.map(g => { const o = BY[g.opp]; const w = g.pf > g.pa; return `<tr><td>${g.loc === 'A' ? '@ ' : g.loc === 'N' ? 'vs ' : ''}${o ? `<a href="#${slug(g.opp)}">${esc(g.opp)}</a>` : esc(g.opp) + ' <span class="dim">FCS</span>'}</td><td>${g.wk}</td><td><span class="${w?'up':'dn'}">${w?'W':'L'}</span> ${g.pf}–${g.pa}</td><td>${sgn(g.oppR)}${o ? ` <span class="dim">(${o.powerRk})</span>` : ''}</td><td>${g.offPPA ?? '–'}</td><td>${g.defPPA ?? '–'}</td></tr>`; }).join('')}
+  </tbody></table></div><p class="note">EPA = expected points added per play, garbage time removed. Higher is better on offense, lower on defense.</p></section>`;
+  histChart($('#hc'), t);
+}
+
+function gameRow(g){
+  const h = BY[g.home], a = BY[g.away], hp = g.homeWin, fav = g.spread >= 0 ? g.home : g.away;
+  const name = (n, o) => o ? `<a href="#${slug(n)}">${esc(n)}</a>` : esc(n);
+  const ca = okColor(a?.color), ch = okColor(h?.color);
+  return `<div class="game"><div><div class="tc">${esc(g.notes || 'Week ' + g.wk)} · ${esc(g.date)}${g.neutral ? ' · neutral' : ''}</div><div style="font-weight:600;margin-top:2px">${name(g.away, a)} <span class="dim">${Math.round((1-hp)*100)}%</span> ${g.neutral ? 'vs' : '@'} ${name(g.home, h)} <span class="dim">${Math.round(hp*100)}%</span></div></div><div class="num"><div class="pv">${esc(fav)} by ${Math.abs(g.spread).toFixed(1)}</div><div class="tc">${g.qbadj ? `UNIQ line, QB-adjusted (base ${esc(g.spread_base >= 0 ? g.home : g.away)} by ${Math.abs(g.spread_base).toFixed(1)})` : 'UNIQ line'}</div>${g.mkt != null ? `<div class="tc" style="margin-top:4px">Market: ${esc(g.mkt >= 0 ? g.home : g.away)} by ${Math.abs(g.mkt).toFixed(1)}${g.total != null ? ` · O/U ${g.total}` : ''}</div><div class="tc" style="${Math.abs(g.edge) >= 5 ? 'color:var(--or);font-weight:700' : ''}">UNIQ edge: ${Math.abs(g.edge) < 0.5 ? 'none' : esc(g.edge > 0 ? g.home : g.away) + ' +' + Math.abs(g.edge).toFixed(1)}</div>` : ''}</div><div class="wpb" aria-hidden="true"><i style="width:${(1-hp)*100}%;background:${ca}"></i><i style="width:${hp*100}%;background:${ch}"></i></div>${[...(g.qb || []), ...(g.qbnote || [])].length ? `<div class="tc" style="grid-column:1/-1;white-space:normal">QB watch: ${[...(g.qb || []), ...(g.qbnote || [])].map(esc).join(' · ')}</div>` : ''}</div>`;
+}
+
+function matchups(){
+  const close = [...UP].sort((a,b) => Math.abs(a.spread) - Math.abs(b.spread))[0];
+  hero(`<div class="hero"><div><h1>${esc(close.away)} vs ${esc(close.home)} is the closest championship-week game</h1><p>UNIQ Matchups turns two power ratings into a line and a win probability. Home field is worth ${M.hfa} points; a ${M.sd}-point spread error sets how sure we can be.</p></div>${figs([[UP.length, 'games left'], [M.hfa, 'pts home field'], [M.sd, 'pts typical miss']])}</div>`);
+  const opts = sel => [...T].sort((a,b) => a.team.localeCompare(b.team)).map(t => `<option ${t.team===sel?'selected':''}>${esc(t.team)}</option>`).join('');
+  $('#main').innerHTML = `<section class="panel"><h2>Championship week</h2><p class="note" style="margin-top:0">Market = median sportsbook spread. UNIQ edge = how far the UNIQ line sits from the market, toward the team named; 5+ points is highlighted. Preview only, not betting advice: the market has beaten UNIQ in every season tested.</p>${UP.map(gameRow).join('')}</section>
+  <section class="panel" style="margin-top:26px"><h2>Compare any two teams <span class="badge">UNIQ Compare</span></h2>
+  <div class="cmp"><label>Team A<select id="ca">${opts('Notre Dame')}</select></label><span class="dim" style="padding-bottom:10px">vs</span><label>Team B<select id="cb">${opts('Georgia')}</select></label></div>
+  <div class="seg" role="group" aria-label="Site" id="site"><button data-s="0" class="on">Neutral</button><button data-s="1">A at home</button><button data-s="-1">B at home</button></div>
+  <div id="cres" style="margin-top:14px"></div></section>`;
+  let site = 0;
+  const run = () => {
+    const A = BY[$('#ca').value], B = BY[$('#cb').value]; const sp = A.power - B.power + site * M.hfa; const p = wp(sp);
+    const row = (n, a, b, hiGood = true) => { const aw = hiGood ? a > b : a < b; return `<tr><td>${n}</td><td style="${aw?'font-weight:700':''}">${a}</td><td style="${!aw && a!==b?'font-weight:700':''}">${b}</td></tr>`; };
+    $('#cres').innerHTML = `<div class="game" style="border-top:1px solid var(--line)"><div><div class="tc">UNIQ line</div><div class="pv" style="font-size:22px">${esc(sp >= 0 ? A.team : B.team)} by ${Math.abs(sp).toFixed(1)}</div></div><div class="num"><div class="pv">${Math.round(p*100)}% – ${Math.round((1-p)*100)}%</div><div class="tc">win chance</div></div><div class="wpb"><i style="width:${p*100}%;background:${okColor(A.color)}"></i><i style="width:${(1-p)*100}%;background:${okColor(B.color)}"></i></div></div>
+    <div class="scroll"><table><thead><tr><th></th><th>${esc(A.team)}</th><th>${esc(B.team)}</th></tr></thead><tbody>${row('UNIQ Power', A.power, B.power)}${row('Offense pts', A.off, B.off)}${row('Defense pts', A.def, B.def)}${row('Résumé rank', A.resumeRk, B.resumeRk, false)}${row('Schedule rank', A.sosRk, B.sosRk, false)}${row('Record', A.w + '-' + A.l, B.w + '-' + B.l)}</tbody></table></div>
+    <p class="note">Unit matchup: ${esc(A.team)} offense (${sgn(A.off)}) vs ${esc(B.team)} defense (${sgn(B.def)}); ${esc(B.team)} offense (${sgn(B.off)}) vs ${esc(A.team)} defense (${sgn(A.def)}).</p>`;
+  };
+  $('#ca').onchange = run; $('#cb').onchange = run;
+  document.querySelectorAll('#site button').forEach(b => b.onclick = () => { site = +b.dataset.s; document.querySelectorAll('#site button').forEach(x => x.classList.toggle('on', x === b)); run(); });
+  run();
+}
+
+function method(){
+  hero(`<div class="hero"><div><h1>How the UNIQ Power Rating works</h1><p>Every play is judged against the defense it faced, then turned into points.</p></div>${figs([[Math.round(M.weights.efficiency*100)+'%', 'play efficiency'], [Math.round(M.weights.margin*100)+'%', 'scoring margin'], [Math.round(M.weights.prior2025*100)+'%', 'preseason rating, by Week 13']])}</div>`);
+  $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel prose"><h2>The rating</h2>
+  <ol><li><b>Clean the plays.</b> Garbage time is removed so blowouts don't inflate numbers.</li>
+  <li><b>Adjust for opponent.</b> A ridge regression solves every offense and defense at once: each game's EPA per play = offense strength − opposing defense strength + home field. FCS teams are rated too (average ${sgn(M.fcsRating)}).</li>
+  <li><b>Convert to points.</b> Adjusted EPA per play × ${M.playsPerGame} plays per game gives offense and defense in points vs an average team.</li>
+  <li><b>Blend.</b> ${Math.round(M.weights.efficiency*100)}% efficiency, ${Math.round(M.weights.margin*100)}% opponent-adjusted scoring margin (capped at 28). Every weight was tuned on 2021–2024, not guessed.</li>
+  <li><b>Start from a preseason rating.</b> Before kickoff each team gets a UNIQ preseason rating built from last season's rating, roster talent (recruiting-based), returning production and transfer-portal moves. It counts as ${M.priorC} games of evidence, so its share falls as a team plays: half after ${M.priorC} games, ${Math.round(M.weights.prior2025*100)}% after 12.</li>
+  <li><b>Rate every FCS team.</b> Each FCS opponent gets its own rating instead of one shared number, because a top FCS program is far better than a weak one.</li></ol>
+  <h2 style="margin-top:18px">Résumé and projections</h2>
+  <p><b>Résumé</b> = wins minus the wins a No. 25-caliber team would expect against the same schedule, at the same sites. <b>Projected rank</b> plays out the remaining ${UP.length} games 10,000 times and re-ranks résumés.</p></section>
+  <section class="panel prose"><h2>Does it work?</h2>
+  <p>Every week of every season was predicted using only games played before it. Settings were tuned on 2021–2024; 2025 and 2026 are clean tests. The benchmark is CollegeFootballData's Elo rating on the same games.</p>
+  <div class="scroll"><table><thead><tr><th>Season</th><th>Games</th><th>UNIQ winners</th><th>Elo winners</th><th>UNIQ Brier</th><th>Elo Brier</th></tr></thead><tbody>
+  ${['2020','2021','2022','2023','2024','2025','2026'].map(y => { const r = M.multi[y]; const better = r.uniq_brier_same < r.elo_brier; return `<tr><td>${y}${y==='2020'?' <span class="dim">COVID</span>':y==='2025'||y==='2026'?' <span class="dim">test</span>':''}</td><td>${r.elo_games}</td><td style="${r.uniq_winner_pct_same>=r.elo_winner_pct?'font-weight:700':''}">${r.uniq_winner_pct_same}%</td><td style="${r.uniq_winner_pct_same<r.elo_winner_pct?'font-weight:700':''}">${r.elo_winner_pct}%</td><td style="${better?'font-weight:700':''}">${r.uniq_brier_same.toFixed(3)}</td><td>${r.elo_brier.toFixed(3)}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <p class="note">Brier score measures how good the win percentages are (lower is better). UNIQ beats Elo on it in all seven seasons. Bold marks the better model.</p>
+  <h3 style="margin:14px 0 6px">2020</h3><p>Included, not skipped. Home field measured only ${'1.4'} points that year vs about 2.5 normally, and schedules were conference-heavy. Special 2020 handling was tested and did not improve predictions, so 2020 runs through the same model and is reported on its own row.</p>
+  <h3 style="margin:14px 0 6px">Quarterbacks</h3><p>Each line is adjusted for the expected starting QB: ${M.qbq.k} points per yard per attempt he's better or worse than his team's season average, and about 4 points for an inexperienced backup (under 40 attempts). Tested on 2024–26 seasons it wasn't fit on, this cut UNIQ's average miss from ${M.qbq.before} to ${M.qbq.after} points. Until availability reports confirm otherwise, the expected starter is last week's.</p>
+  <h3 style="margin:14px 0 6px">Against the betting market</h3><p>Sportsbook closing lines are the toughest benchmark. They're still ahead of UNIQ, mostly in September.</p>
+  <div class="scroll"><table><thead><tr><th>Games</th><th>Count</th><th>UNIQ pts off</th><th>Market pts off</th><th>Gap</th></tr></thead><tbody>
+  ${[['wk1-3','Weeks 1–3'],['wk4-7','Weeks 4–7'],['wk8+','Weeks 8+'],['all','All, 2020–26']].map(([k,n]) => { const r = M.market[k]; return `<tr><td>${n}</td><td>${r.games}</td><td>${r.uniq_mae}</td><td style="font-weight:700">${r.mkt_mae}</td><td>${(r.uniq_mae - r.mkt_mae).toFixed(1)}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <p class="note">Picking against the spread with UNIQ won ${M.market.all.ats['edge>=0'][1]}% of ${M.market.all.ats['edge>=0'][0]} games, below the 52.4% needed to break even. Version 2's preseason rating and individual FCS ratings cut UNIQ's average miss from 13.6 to 13.2 points, and from 16.0 to 14.3 in Weeks 1–3. Next up: injuries and quarterback changes, which the market prices in and UNIQ can't see yet.</p>
+  <h2 style="margin-top:18px">Not in v2 yet</h2>
+  <ul><li>Injuries beyond quarterbacks, and automatic availability-report reading</li><li>Special teams, field position and red-zone finishing</li><li>Player and position pages</li><li>AP and CFP poll ranks side by side</li><li>Live scores</li></ul>
+  <p class="note">Data: CollegeFootballData.com, 2026 regular season through Week ${M.throughWeek}, built ${esc(M.generated)}.</p></section></div>`;
+}
+
+function route(){
+  const h = location.hash.slice(1) || 'rankings';
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === h));
+  if (h === 'matchups') matchups(); else if (h === 'method') method();
+  else { const t = T.find(x => slug(x.team) === h); if (t) team(t); else rankings(); }
+  window.scrollTo(0, 0);
+}
+
+const q = $('#q'), sg = $('#sugg');
+q.oninput = () => { const v = q.value.trim().toLowerCase(); if (!v) { sg.hidden = true; return; }
+  const hits = T.filter(t => t.team.toLowerCase().includes(v) || (t.mascot || '').toLowerCase().includes(v) || String(t.abbr).toLowerCase() === v).slice(0, 6);
+  sg.innerHTML = hits.length ? hits.map(t => `<a href="#${slug(t.team)}">${esc(t.team)} <span class="dim">· ${ord(t.powerRk)}</span></a>`).join('') : '<a>No team found</a>'; sg.hidden = false; };
+sg.onclick = () => { sg.hidden = true; q.value = ''; };
+q.onkeydown = e => { if (e.key === 'Enter') { const a = sg.querySelector('a[href]'); if (a) { location.hash = a.getAttribute('href'); sg.hidden = true; q.value = ''; } } };
+
+fetch('teams.json').then(r => r.json()).then(d => { T = d; T.forEach(t => BY[t.team] = t); route(); window.addEventListener('hashchange', route); })
+  .catch(() => { $('#main').innerHTML = '<p>Team data could not load. Refresh to try again.</p>'; });
+}
+</script>
+</body>
+</html>
