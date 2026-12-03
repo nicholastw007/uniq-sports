@@ -1,0 +1,37 @@
+name: Deploy sites
+
+# Redeploys both Vercel sites when someone pushes changes to site/ or site_tester/ on main (e.g. a template edit).
+# The scheduled "Update site data" workflow deploys its own data commits; pushes made with its GITHUB_TOKEN
+# don't trigger this workflow, so nothing is deployed twice.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "site_tester/**"
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-sites
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::VERCEL_TOKEN secret is not set."
+            exit 1
+          fi
+          deploy() {   # $1 = folder, $2 = Vercel project name
+            npx --yes vercel@65.17.0 deploy "$1" --prod --yes --project "$2" --create-if-missing --token "$VERCEL_TOKEN"
+          }
+          deploy site uniq-sports
+          deploy site_tester uniq-sports-tester
