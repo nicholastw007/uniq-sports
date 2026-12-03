@@ -28,6 +28,8 @@ python fetch_cfbd.py --only games adv lines qb raw   # weekly in-season refresh
 python fetch_cfbd.py --dry-run   # list the requests without calling the API
 ```
 
+It also pulls the season before the first one requested (`hist/adv2019.json`, for the 2020 prior) and current-season
+postseason games and lines (`hist/games{Y}_post.json`, `hist/lines{Y}_post.json`).
 Past seasons are downloaded once (`--force` re-downloads them); the current season (`--current`, default 2026) is
 refreshed on every run. A full first pull is about 150 calls; a weekly refresh is about 20.
 The API key is never stored in the repo.
