@@ -24,10 +24,12 @@ STEPS = [
     ("history seasons", [PY, "history_build.py"]),
     ("player stats", [PY, "players_build.py"]),
     ("player careers", [PY, "players_extra.py"]),
-    # add_market.py also writes site/teams.json and site/index.html from out/uniq_cfb_2026.json, which the steps
-    # after it keep changing (QB adjustment, conference records, polls). Re-running it publishes the final data;
-    # it gives the same result when run twice.
+    # add_market.py and tester_data.py derive site/ files and out/uniq_tester.json from out/uniq_cfb_2026.json,
+    # which the steps after them keep changing (QB adjustment, conference records, polls, season history).
+    # Re-running them publishes the final data; both give the same result when run twice.
     ("publish site files", [PY, "add_market.py"]),
+    ("final tester data", [PY, "tester_data.py"]),
+    ("publish tester site", [PY, "tester_site.py"]),
 ]
 
 

@@ -27,11 +27,12 @@ BASE = "https://api.collegefootballdata.com"
 FIRST, CUR = 2020, 2026
 QB_FROM = 2024   # qbw.py turns on current-QB weighting for every season it finds QB files for, so keep this as-is
 REG = {"seasonType": "regular"}
+NO_GT = {"excludeGarbageTime": "true"}   # the model was tuned on garbage-time-filtered data
 
 # name -> (output path template, endpoint, extra params). {y} is the season.
 SEASON_SETS = {
     "games":    ("hist/games{y}.json", "/games", {"classification": "fbs", **REG}),
-    "adv":      ("hist/adv{y}.json", "/stats/game/advanced", REG),
+    "adv":      ("hist/adv{y}.json", "/stats/game/advanced", {**REG, **NO_GT}),
     "lines":    ("hist/lines{y}.json", "/lines", REG),
     "talent":   ("pre/Talent{y}.json", "/talent", {}),
     "returning": ("pre/Returning{y}.json", "/player/returning", {}),
@@ -42,8 +43,8 @@ SEASON_SETS = {
     "def":      ("players_raw/Def{y}.txt", "/stats/player/season", {"category": "defensive", **REG}),
     "int":      ("players_raw/Int{y}.txt", "/stats/player/season", {"category": "interceptions", **REG}),
     "kick":     ("players_raw/Kick{y}.txt", "/stats/player/season", {"category": "kicking", **REG}),
-    "ppa":      ("players_raw/PPA{y}.txt", "/ppa/players/season", REG),
-    "usage":    ("players_raw/Usage{y}.txt", "/player/usage", {}),
+    "ppa":      ("players_raw/PPA{y}.txt", "/ppa/players/season", {**REG, **NO_GT}),
+    "usage":    ("players_raw/Usage{y}.txt", "/player/usage", NO_GT),
     "rankings": ("players_raw/Rankings{y}.txt", "/rankings", {}),   # players_build.py filters to regular season
 }
 # Current-season postseason (bowls, playoff), kept apart so the regular-season files the models read are unchanged.

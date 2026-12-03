@@ -54,6 +54,8 @@ jobs:
         run: pip install -r requirements.txt
 
       # Raw CFBD downloads are git-ignored. Caching them means past seasons are fetched once, not every run.
+      # Bump the version in the key whenever fetch parameters change, so past seasons are downloaded again
+      # (v2: excludeGarbageTime=true for advanced stats, player PPA and usage).
       - name: Restore CFBD data cache
         if: steps.gate.outputs.run == 'true'
         uses: actions/cache@v4
@@ -64,8 +66,8 @@ jobs:
             players_raw
             qbdata
             raw
-          key: cfbd-data-${{ github.run_id }}
-          restore-keys: cfbd-data-
+          key: cfbd-data-v2-${{ github.run_id }}
+          restore-keys: cfbd-data-v2-
 
       - name: Run pipeline
         if: steps.gate.outputs.run == 'true'
@@ -74,14 +76,34 @@ jobs:
         run: python update.py
 
       - name: Commit updated site data
+        id: commit
         if: steps.gate.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add site out
+          git add site site_tester out
           if git diff --cached --quiet; then
             echo "No data changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "Update site data ($(TZ=America/New_York date +%Y-%m-%d))"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Redeploys both sites when new data was committed, or on every manual run. Each folder is its own
+      # Vercel project (created on the first run). Needs a VERCEL_TOKEN repository secret; skipped without it.
+      - name: Deploy to Vercel
+        if: steps.gate.outputs.run == 'true' && (steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::VERCEL_TOKEN secret is not set; skipping the Vercel deploy."
+            exit 0
+          fi
+          deploy() {   # $1 = folder, $2 = Vercel project name (created on the first deploy)
+            npx --yes vercel@65.17.0 deploy "$1" --prod --yes --project "$2" --create-if-missing --token "$VERCEL_TOKEN"
+          }
+          deploy site uniq-sports
+          deploy site_tester uniq-sports-tester

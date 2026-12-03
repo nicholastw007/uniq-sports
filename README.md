@@ -5,7 +5,8 @@ opponent-adjusted efficiency, projections, matchups with QB-quality adjustment, 
 conferences, and player stats/compare.
 
 ## Layout
-- `update.py`: runs the whole current-season pipeline (fetch → build → … → site files); stops at the first failing step
+- `update.py`: runs the whole current-season pipeline (fetch → build → … → site/ and site_tester/); stops at the first failing step
+- `tester_site.py`: rebuilds `site_tester/` from `out/uniq_tester.json` and copies of `site/seasons` and `site/players`
 - `fetch_cfbd.py`: downloads the CFBD data into the git-ignored data folders (see Data)
 - `backtest.py`: core rating engine (ridge opponent adjustment, margin model, blend, preseason prior)
 - `prior2.py`, `bt_v2.py`, `tune*.py`: v2 preseason prior and tuning
@@ -37,7 +38,14 @@ The API key is never stored in the repo.
 
 ## Automatic updates
 `.github/workflows/update.yml` runs `python update.py` every Sunday at 10am Eastern and daily at 10am Eastern from
-Dec 13 to Jan 20, then commits any changes under `site/` and `out/`. It can also be started by hand from the
+Dec 13 to Jan 20, then commits any changes under `site/`, `site_tester/` and `out/` and redeploys both sites to Vercel. It can also be started by hand from the
 Actions tab ("Update site data" → Run workflow). It needs a repository secret named `CFBD_API_KEY`
 (Settings → Secrets and variables → Actions). Raw CFBD downloads are cached between runs; on a cache miss,
 `update.py` backfills the past seasons once (about 125 API calls), otherwise a run is about 20 calls.
+Advanced game stats, player PPA and usage are fetched with `excludeGarbageTime=true`, matching the data the model
+was tuned on.
+
+## Hosting (Vercel)
+The workflow deploys `site/` to the Vercel project `uniq-sports` and `site_tester/` to `uniq-sports-tester`
+(both created on the first deploy) whenever it commits new data, and on every manual run. It needs a repository
+secret `VERCEL_TOKEN` (a Vercel access token); without it the deploy step is skipped with a warning.
