@@ -19,6 +19,7 @@ STEPS = [
     ("build ratings", [PY, "build.py"]),
     ("add market lines", [PY, "add_market.py"]),
     ("apply QB adjustment", [PY, "qb_apply.py"]),
+    ("QB-change notes", [PY, "qb_watch.py"]),   # starter-change notes on matchups + meta.qb, shown by the site
     ("tester data", [PY, "tester_data.py"]),
     ("history seasons", [PY, "history_build.py"]),
     ("player stats", [PY, "players_build.py"]),

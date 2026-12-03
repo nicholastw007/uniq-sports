@@ -188,7 +188,10 @@ for gm in completed:
         act = gm["homePoints"] - gm["awayPoints"]
         bt_err.append(abs(act - pr)); bt_right += (pr > 0) == (act > 0); bt_n += 1
 
-meta = {"season": 2026, "throughWeek": max(gm["week"] for gm in completed), "generated": "2026-12-02",
+from datetime import datetime
+from zoneinfo import ZoneInfo
+meta = {"season": 2026, "throughWeek": max(gm["week"] for gm in completed),
+        "generated": datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d"),
         "hfa": round(HFA, 1), "sd": SD, "playsPerGame": round(R["ppg"], 1), "fcsRating": round(POWER.get(E.FCS, 0), 1),
         "backtest": {"games": bt_n, "mae": round(float(np.mean(bt_err)), 1), "winnerPct": round(100 * bt_right / bt_n, 1)},
         "multi": BT["results"], "priorC": BP["c"],
