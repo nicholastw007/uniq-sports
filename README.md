@@ -5,6 +5,7 @@ opponent-adjusted efficiency, projections, matchups with QB-quality adjustment, 
 conferences, and player stats/compare.
 
 ## Layout
+- `update.py`: runs the whole current-season pipeline (fetch → build → … → site files); stops at the first failing step
 - `fetch_cfbd.py`: downloads the CFBD data into the git-ignored data folders (see Data)
 - `backtest.py`: core rating engine (ridge opponent adjustment, margin model, blend, preseason prior)
 - `prior2.py`, `bt_v2.py`, `tune*.py`: v2 preseason prior and tuning
@@ -33,3 +34,10 @@ postseason games and lines (`hist/games{Y}_post.json`, `hist/lines{Y}_post.json`
 Past seasons are downloaded once (`--force` re-downloads them); the current season (`--current`, default 2026) is
 refreshed on every run. A full first pull is about 150 calls; a weekly refresh is about 20.
 The API key is never stored in the repo.
+
+## Automatic updates
+`.github/workflows/update.yml` runs `python update.py` every Sunday at 10am Eastern and daily at 10am Eastern from
+Dec 13 to Jan 20, then commits any changes under `site/` and `out/`. It can also be started by hand from the
+Actions tab ("Update site data" → Run workflow). It needs a repository secret named `CFBD_API_KEY`
+(Settings → Secrets and variables → Actions). Raw CFBD downloads are cached between runs; on a cache miss,
+`update.py` backfills the past seasons once (about 125 API calls), otherwise a run is about 20 calls.

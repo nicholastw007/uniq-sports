@@ -1,0 +1,87 @@
+name: Update site data
+
+# GitHub cron runs in UTC. 10am Eastern is 14:00 UTC during daylight time and 15:00 UTC in standard time,
+# so both Sunday times are scheduled and the "Check schedule" step keeps the one that is 10am in New York.
+# Dec 13 - Jan 20 is always standard time (15:00 UTC).
+on:
+  schedule:
+    - cron: "0 14 * * 0"       # Sunday 10am EDT
+    - cron: "0 15 * * 0"       # Sunday 10am EST
+    - cron: "0 15 13-31 12 *"  # daily 10am EST, Dec 13-31
+    - cron: "0 15 1-20 1 *"    # daily 10am EST, Jan 1-20
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-site-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check schedule
+        id: gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          off=$(TZ=America/New_York date +%z)
+          md=$(TZ=America/New_York date +%m%d)
+          run=true
+          case "$SCHEDULE" in
+            "0 14 * * 0") [ "$off" = "-0400" ] || run=false ;;   # only while daylight time is in effect
+            "0 15 * * 0")                                        # only in standard time, and not when the
+              [ "$off" = "-0500" ] || run=false                  # daily Dec 13 - Jan 20 run covers today
+              if [ "$md" -ge 1213 ] || [ "$md" -le 0120 ]; then run=false; fi ;;
+          esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "schedule='$SCHEDULE' offset=$off date=$md run=$run"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      # Raw CFBD downloads are git-ignored. Caching them means past seasons are fetched once, not every run.
+      - name: Restore CFBD data cache
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            hist
+            pre
+            players_raw
+            qbdata
+            raw
+          key: cfbd-data-${{ github.run_id }}
+          restore-keys: cfbd-data-
+
+      - name: Run pipeline
+        if: steps.gate.outputs.run == 'true'
+        env:
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+        run: python update.py
+
+      - name: Commit updated site data
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add site out
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git commit -m "Update site data ($(TZ=America/New_York date +%Y-%m-%d))"
+            git push
+          fi
