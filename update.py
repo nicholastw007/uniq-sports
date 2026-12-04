@@ -22,6 +22,7 @@ STEPS = [
     ("QB-change notes", [PY, "qb_watch.py"]),   # starter-change notes on matchups + meta.qb, shown by the site
     ("tester data", [PY, "tester_data.py"]),
     ("history seasons", [PY, "history_build.py"]),
+    ("advanced team stats", [PY, "team_adv.py"]),   # after history_build.py, which rewrites the files it adds to
     ("player stats", [PY, "players_build.py"]),
     ("player careers", [PY, "players_extra.py"]),
     # add_market.py and tester_data.py derive site/ files and out/uniq_tester.json from out/uniq_cfb_2026.json,
@@ -39,6 +40,8 @@ def missing_past_files():
         want += [f"hist/games{y}.json", f"hist/adv{y}.json", f"hist/lines{y}.json"]
         want += [f"players_raw/{p}{y}.txt" for p in PLAYER_FILES]
         want += [f"pre/Talent{y}.json", f"pre/Returning{y}.json"]
+        want += [f"hist/drives{y}.json.gz", f"hist/havoc{y}.json"]
+        want += [f"hist/plays/{y}w{w:02d}.json.gz" for w in F.completed_weeks(y)]
     return [p for p in want if not os.path.exists(p)]
 
 
@@ -61,7 +64,7 @@ def main():
     if missing:
         print(f"{len(missing)} past-season data files missing (e.g. {missing[0]}); backfilling {PAST[0]}-{PAST[-1]} once.")
         run("backfill past seasons", [PY, "fetch_cfbd.py", "--years", f"{PAST[0]}-{PAST[-1]}",
-                                       "--only", "games", "adv", "lines", "prior", "players", "qb"])
+                                       "--only", "games", "adv", "lines", "prior", "players", "qb", "pbp"])
     for label, cmd in STEPS:
         run(label, cmd)
     print("\nPipeline complete.")

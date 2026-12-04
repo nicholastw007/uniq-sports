@@ -14,6 +14,7 @@ conferences, and player stats/compare.
 - `qb*.py`: QB-quality line adjustment and QB-watch
 - `build.py` → `add_market.py` → `qb_apply.py` → `tester_data.py`: current-season app data
 - `history_build.py`: past seasons → `site/seasons/<year>.json`
+- `team_adv.py`: play-by-play team stats (explosives, red zone, down-and-distance, drives, havoc, success rate, line yards, stuff rate), raw and opponent-adjusted with national ranks, for every season; shown in each team page's Advanced section and the Stats leaderboard
 - `players_build.py` → `players_extra.py`: player data → `site/players/`
 - `patch_*.py`: one-off template patches (already applied)
 - `site/`: working app (template.html → index.html); `site_tester/`: tester build with Vegas comparison + feedback
@@ -49,3 +50,5 @@ was tuned on.
 The workflow deploys `site/` to the Vercel project `uniq-sports` and `site_tester/` to `uniq-sports-tester`
 (both created on the first deploy) whenever it commits new data, and on every manual run. It needs a repository
 secret `VERCEL_TOKEN` (a Vercel access token); without it the deploy step is skipped with a warning.
+Play-by-play (`/plays`, one call per week), drives and box-score havoc are stored gzip-compressed under
+`hist/` (about 7 MB per season); weekly runs fetch only new weeks plus the latest one.

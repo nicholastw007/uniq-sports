@@ -112,6 +112,11 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 .ptab td:nth-child(2),.ptab th:nth-child(2){text-align:left;white-space:normal;min-width:9em}
 .sortb{border:0;background:none;font:inherit;font-size:12px;color:var(--mut);font-weight:600;cursor:pointer;padding:8px 4px;min-height:36px;white-space:nowrap}
 .sortb.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.advt td.lab{text-align:left;white-space:normal}
+.advt tr.grp td{background:var(--soft);font-weight:700;text-align:left;font-size:12px;letter-spacing:.02em;color:var(--mut)}
+.rk2{display:block;font-size:11px;color:var(--mut);font-weight:500;font-family:inherit}
+.stab th{padding:0 2px}.stab td:nth-child(2),.stab th:nth-child(2){text-align:left;white-space:normal;min-width:9em}
+.stab td.pv{font-family:Outfit,sans-serif;font-weight:600}
 .ptab td.pv{font-family:Outfit,sans-serif;font-weight:600}
 .prow{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pbar2{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
@@ -138,7 +143,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <header class="top">
   <div class="wrap pad bar">
     <a class="logo" href="#rankings">UNIQ<b>.</b></a>
-    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#players" data-v="players">Players</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a></nav>
+    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#players" data-v="players">Players</a><a href="#stats" data-v="stats">Stats</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a></nav>
     <select id="season" aria-label="Season" class="seasonsel"></select><div class="search"><input id="q" type="search" placeholder="Find a team or player" autocomplete="off" aria-label="Find a team or player"><div class="sugg" id="sugg" hidden></div></div>
   </div>
   <div id="hero" class="wrap pad"></div>
@@ -255,13 +260,14 @@ function team(t){
       </tbody></table></div><p class="note">Arrows show how many spots the adjusted rank differs from raw. Defense values are what opponents managed, so lower is better.</p></details>
     </section>
   </div>
+  ${advPanel(t)}
   ${next.length ? `<section class="panel" style="margin-top:26px"><h2>Next game <span class="badge">UNIQ Matchups</span></h2>${next.map(gameRow).join('')}</section>` : ''}
   <section class="panel" style="margin-top:26px"><h2>Team leaders</h2><div id="leaders" class="dim">Loading players…</div></section>
   ${s ? `<section class="panel" style="margin-top:26px"><h2>Season stats</h2><div class="stats">${[[s.ypg,'Yards per game'],[s.oppYpg,'Yards allowed per game'],[(s.toMargin>0?'+':'')+s.toMargin,'Turnover margin'],[s.third+'%','3rd-down conversion'],[s.thirdOpp+'%','Opp. 3rd-down conversion'],[s.sacks,'Sacks'],[s.tfl,'Tackles for loss'],[s.pens,'Penalty yards per game']].map(x => `<div class="st"><div class="n">${esc(x[0])}</div><div class="l">${x[1]}</div></div>`).join('')}</div></section>` : ''}
   <section class="panel" style="margin-top:26px"><h2>Game log</h2><div class="scroll"><table><thead><tr><th>Opponent</th><th>Wk</th><th>Result</th><th>Opp. UNIQ</th><th>Off. EPA</th><th>Def. EPA</th></tr></thead><tbody>
   ${t.log.map(g => { const o = BY[g.opp]; const w = g.pf > g.pa; return `<tr><td>${g.loc === 'A' ? '@ ' : g.loc === 'N' ? 'vs ' : ''}${o ? `<a href="#${H(slug(g.opp))}">${esc(g.opp)}</a>` : esc(g.opp) + ' <span class="dim">FCS</span>'}</td><td>${g.wk}</td><td><span class="${w?'up':'dn'}">${w?'W':'L'}</span> ${g.pf}–${g.pa}</td><td>${sgn(g.oppR)}${o ? ` <span class="dim">(${o.powerRk})</span>` : ''}</td><td>${g.offPPA ?? '–'}</td><td>${g.defPPA ?? '–'}</td></tr>`; }).join('')}
   </tbody></table></div><p class="note">EPA = expected points added per play, garbage time removed. Higher is better on offense, lower on defense.</p></section>`;
-  histChart($('#hc'), t);
+  histChart($('#hc'), t); bindAdv(t);
   teamLeaders(t.team);
 }
 
@@ -321,6 +327,7 @@ function method(){
   <h2 style="margin-top:18px">Not in v2 yet</h2>
   <ul><li>Injuries beyond quarterbacks, and automatic availability-report reading</li><li>Special teams, field position and red-zone finishing</li><li>Player and position pages</li><li>AP and CFP poll ranks side by side</li><li>Live scores</li></ul>
   <p class="note">Data: CollegeFootballData.com, 2026 regular season through Week ${M.throughWeek}, built ${esc(M.generated)}.</p></section></div>`;
+  $('#main').insertAdjacentHTML('beforeend', advMethod());
 }
 
 
@@ -492,6 +499,63 @@ async function comparePlayers(a, b){
   document.querySelectorAll('[data-cg]').forEach(bt => bt.onclick = () => { pState.g = bt.dataset.cg; location.hash = H('pc--'); });
 }
 
+// ---- Advanced stats (play-by-play team stats; t.adv[key] = [offRaw, offAdj, defRaw, defAdj, offRawRk, offAdjRk, defRawRk, defAdjRk])
+const ADEFS = ((M.adv || {}).defs || []).map(d => ({k: d[0], label: d[1], group: d[2], fmt: d[3], high: d[4], desc: d[5]}));
+const AGROUPS = [...new Set(ADEFS.map(d => d.group))];
+const afmt = (f, v, long) => v == null ? '–' : f === 'pct' ? (v * 100).toFixed(1) + '%' : f === 'f1' ? v.toFixed(1) : f === 'fp' ? (long ? 'Own ' : '') + v.toFixed(1) : v.toFixed(2);
+// side: 'off' or 'def'; adj: true/false -> [value, national rank]
+const aval = (t, k, side, adj) => { const a = (t.adv || {})[k]; if (!a) return [null, null]; const i = (side === 'off' ? 0 : 2) + (adj ? 1 : 0); return [a[i], a[i + 4]]; };
+let advAdj = true;
+function advPanel(t){
+  if (!ADEFS.length || !t.adv || !Object.keys(t.adv).length) return '';
+  const cell = (d, side) => { const [v, r] = aval(t, d.k, side, advAdj); return `<td>${afmt(d.fmt, v, true)}</td><td>${r ?? '–'}</td>`; };
+  return `<section class="panel" id="advp" style="margin-top:26px"><h2>Advanced</h2>
+  <div class="controls"><div class="seg" role="group" aria-label="Opponent adjustment"><button data-aadj="1" class="${advAdj ? 'on' : ''}">Adjusted</button><button data-aadj="0" class="${!advAdj ? 'on' : ''}">Raw</button></div>
+  <a class="more" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:0" href="#${H('stats')}">Stats leaderboard</a></div>
+  <div class="scroll"><table class="advt"><thead><tr><th>${advAdj ? 'Opponent-adjusted' : 'Raw'}</th><th>Off.</th><th>Rank</th><th>Def.</th><th>Rank</th></tr></thead><tbody>
+  ${AGROUPS.map(g => `<tr class="grp"><td colspan="5">${esc(g)}</td></tr>` + ADEFS.filter(d => d.group === g).map(d => `<tr><td class="lab" title="${esc(d.desc)}">${esc(d.label)}</td>${cell(d, 'off')}${cell(d, 'def')}</tr>`).join('')).join('')}
+  </tbody></table></div>
+  <p class="note">Ranks are national, among FBS teams (1 = best). Defense values are what opponents managed against this defense, except havoc, which is what the defense created. Adjusted values remove the strength of the opponents faced, on the same scale as the raw stat. Garbage time removed. Hover a stat for its definition.</p></section>`;
+}
+function bindAdv(t){ document.querySelectorAll('[data-aadj]').forEach(b => b.onclick = () => { advAdj = b.dataset.aadj === '1'; const p = $('#advp'); if (p) p.outerHTML = advPanel(t); bindAdv(t); }); }
+
+let sState = {side: 'off', adj: true, group: 'Efficiency', sort: null, conf: 'All', n: 50};
+function stats(){
+  if (!ADEFS.length || !T.some(t => t.adv && Object.keys(t.adv).length)) { hero(`<div class="hero"><div><h1>Stats leaderboard</h1><p>Advanced stats aren't available for this season yet.</p></div></div>`); $('#main').innerHTML = ''; return; }
+  if (!AGROUPS.includes(sState.group) && sState.group !== 'All') sState.group = AGROUPS[0];
+  const cols = ADEFS.filter(d => sState.group === 'All' || d.group === sState.group);
+  const col = cols.find(d => d.k === sState.sort) || cols[0];
+  const rk = t => aval(t, col.k, sState.side, sState.adj)[1] ?? 9999;
+  const confs = ['All', ...[...new Set(T.map(t => t.conf))].sort()];
+  const list = T.filter(t => sState.conf === 'All' || t.conf === sState.conf).sort((a, b) => rk(a) - rk(b) || a.team.localeCompare(b.team));
+  const lead = T.find(t => rk(t) === 1), sideName = sState.side === 'off' ? 'offense' : 'defense';
+  hero(`<div class="hero"><div><h1>${lead ? esc(lead.team) + ' leads FBS ' + sideName + ' in ' + esc(col.label.toLowerCase()) : 'Stats leaderboard'}</h1><p>${SEASON} season${SEASON === CUR ? ' through Week ' + M.throughWeek : ''}, ${sState.adj ? 'adjusted for opponents' : 'raw'}, garbage time removed. Tap a column to re-sort.</p></div>${figs([[lead ? afmt(col.fmt, aval(lead, col.k, sState.side, sState.adj)[0]) : '–', lead ? esc(lead.team) : ''], [String(cols.length), 'stats shown'], [String(T.length), 'FBS teams']])}</div>`);
+  const shown = list.slice(0, sState.n);
+  $('#main').innerHTML = `<div class="controls">
+    <div class="seg" role="group" aria-label="Unit"><button data-sside="off" class="${sState.side === 'off' ? 'on' : ''}">Offense</button><button data-sside="def" class="${sState.side === 'def' ? 'on' : ''}">Defense</button></div>
+    <div class="seg" role="group" aria-label="Opponent adjustment"><button data-sadj="1" class="${sState.adj ? 'on' : ''}">Adjusted</button><button data-sadj="0" class="${!sState.adj ? 'on' : ''}">Raw</button></div>
+    <select id="sconf" aria-label="Conference">${confs.map(c => `<option ${c === sState.conf ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+  <div class="controls"><div class="seg" role="group" aria-label="Stat group">${[...AGROUPS, 'All'].map(g => `<button data-sgrp="${esc(g)}" class="${g === sState.group ? 'on' : ''}">${esc(g)}</button>`).join('')}</div></div>
+  <div class="scroll"><table class="stab"><thead><tr><th>#</th><th>Team</th>${cols.map(d => `<th><button class="sortb ${d.k === col.k ? 'on' : ''}" data-ss="${d.k}" title="${esc(d.desc)}">${esc(d.label)}</button></th>`).join('')}</tr></thead><tbody>
+  ${shown.map(t => `<tr><td>${rk(t) === 9999 ? '–' : rk(t)}</td><td><a href="#${H(slug(t.team))}"><b>${esc(t.team)}</b></a><div class="tc">${esc(t.conf)}</div></td>${cols.map(d => { const [v, r] = aval(t, d.k, sState.side, sState.adj); return `<td class="${d.k === col.k ? 'pv' : ''}">${afmt(d.fmt, v)}<span class="rk2">${r ?? '–'}</span></td>`; }).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  ${list.length > sState.n ? `<button class="more" id="smore">Show all ${list.length} teams</button>` : ''}
+  <p class="note">Small numbers are national ranks among FBS teams (1 = best for that unit). ${sState.side === 'def' ? 'Defense values are what opponents managed against each defense, except havoc, which is what the defense created. ' : 'Offense havoc is havoc the offense suffered, so lower is better. '}Adjusted values remove the strength of the opponents faced, on the same scale as the raw stat. See Method for definitions.</p>`;
+  document.querySelectorAll('[data-sside]').forEach(b => b.onclick = () => { sState.side = b.dataset.sside; stats(); });
+  document.querySelectorAll('[data-sadj]').forEach(b => b.onclick = () => { sState.adj = b.dataset.sadj === '1'; stats(); });
+  document.querySelectorAll('[data-sgrp]').forEach(b => b.onclick = () => { sState.group = b.dataset.sgrp; sState.sort = null; sState.n = 50; stats(); });
+  document.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { sState.sort = b.dataset.ss; stats(); });
+  $('#sconf').onchange = e => { sState.conf = e.target.value; sState.n = 50; stats(); };
+  const sm = $('#smore'); if (sm) sm.onclick = () => { sState.n = 999; stats(); };
+}
+function advMethod(){
+  if (!ADEFS.length) return '';
+  return `<section class="panel prose" style="margin-top:26px"><h2>Advanced stats</h2>
+  <p>Team stats built from CollegeFootballData play-by-play, drives and box-score havoc, for every season since 2020. Each is measured game by game for the offense; a defense's number is what opponents' offenses did against it (havoc: what the defense created). Garbage time is removed (margin over 38 points in the 2nd quarter, 28 in the 3rd, 22 in the 4th).</p>
+  <p><b>Opponent adjustment</b> uses the same ridge model as the rating: every game's value is explained by the offense, the opposing defense and home field, with each stat weighted by its sample (plays, carries, drives, trips or attempts). Adjusted values are the FBS average plus the team's own effect, so they read like the raw stat.</p>
+  <div class="scroll"><table class="advt"><thead><tr><th>Stat</th><th>Definition</th></tr></thead><tbody>${ADEFS.map(d => `<tr><td class="lab"><b>${esc(d.label)}</b></td><td class="lab">${esc(d.desc)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
 let confSel = null;
 function conferences(){
   const groups = {};
@@ -523,7 +587,7 @@ async function route(){
   if (y !== SEASON || !T.length) { try { await useSeason(y); } catch(e) { $('#main').innerHTML = '<p>That season could not load. Refresh to try again.</p>'; return; } }
   document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.v === h); const v = a.dataset.v; a.setAttribute('href', '#' + (['matchups', 'method', 'feedback'].includes(v) ? v : H(v))); });
   document.querySelector('.logo').setAttribute('href', '#' + H('rankings'));
-  if (h === 'matchups') matchups(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
+  if (h === 'matchups') matchups(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'stats') stats(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
   else { const t = T.find(x => slug(x.team) === h); if (t) team(t); else rankings(); }
   window.scrollTo(0, 0);
 }

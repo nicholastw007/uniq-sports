@@ -9,17 +9,19 @@ Layout written (all git-ignored):
   pre/Talent{Y}.json, pre/Returning{Y}.json, pre/Transfer{Y}.json  prior2.py
   players_raw/{Pass,Rush,Rec,Def,Int,Kick,PPA,Usage,Rankings}{Y}.txt   players_build.py
   qbdata/QB{Y}w{W}.txt  (one game per line; seasons >= --qb-from)  qb*.py
+  hist/plays/{Y}w{WW}.json.gz, hist/drives{Y}.json.gz, hist/havoc{Y}.json   team_adv.py (play-by-play team stats)
   raw/games.json, raw/adv.json, raw/adv{CUR-1}.json, raw/teams.json, raw/totals.json   engine.py, build.py
 
 Completed past seasons are only downloaded once (use --force to re-download). Current-season files are
-refreshed on every run; for QB box scores only missing weeks and the latest completed week are fetched.
+refreshed on every run; for weekly data (QB box scores, plays) only missing weeks and the latest completed
+week are fetched. Files ending in .gz are written gzip-compressed (play-by-play is ~6 MB of JSON per week).
 
 Examples:
   python fetch_cfbd.py                       # everything, 2020..2026
   python fetch_cfbd.py --only games adv lines qb raw
   python fetch_cfbd.py --years 2026 --dry-run
 """
-import argparse, json, os, shutil, sys, time
+import argparse, gzip, json, os, shutil, sys, time
 
 import requests
 
@@ -46,6 +48,13 @@ SEASON_SETS = {
     "ppa":      ("players_raw/PPA{y}.txt", "/ppa/players/season", {**REG, **NO_GT}),
     "usage":    ("players_raw/Usage{y}.txt", "/player/usage", NO_GT),
     "rankings": ("players_raw/Rankings{y}.txt", "/rankings", {}),   # players_build.py filters to regular season
+    "drives":   ("hist/drives{y}.json.gz", "/drives", {"classification": "fbs", **REG}),
+    "havoc":    ("hist/havoc{y}.json", "/stats/game/havoc", REG),
+}
+# Weekly data: name -> (output path template, endpoint, extra params, one-record-per-line). {y} season, {w} week.
+WEEKLY = {
+    "qb":    ("qbdata/QB{y}w{w}.txt", "/games/players", {"category": "passing", **REG}, True),
+    "plays": ("hist/plays/{y}w{w:02d}.json.gz", "/plays", {"classification": "fbs", **REG}, False),
 }
 # Current-season postseason (bowls, playoff), kept apart so the regular-season files the models read are unchanged.
 POST_SETS = {
@@ -53,8 +62,9 @@ POST_SETS = {
     "lines": ("hist/lines{y}_post.json", "/lines", {"seasonType": "postseason"}),
 }
 GROUPS = {"players": ["pass", "rush", "rec", "def", "int", "kick", "ppa", "usage", "rankings"],
-          "prior": ["talent", "returning", "portal"]}
-SPECIAL = ["qb", "raw"]   # weekly QB box scores; current-season engine inputs under raw/
+          "prior": ["talent", "returning", "portal"],
+          "pbp": ["plays", "drives", "havoc"]}
+SPECIAL = ["raw"]   # current-season engine inputs under raw/
 
 
 def load_dotenv(path=".env"):
@@ -101,7 +111,7 @@ class Client:
 def write(path, data, jsonl=False):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    with (gzip.open(tmp, "wt") if path.endswith(".gz") else open(tmp, "w")) as f:
         if jsonl:
             f.write("".join(json.dumps(x) + "\n" for x in data))
         else:
@@ -128,20 +138,21 @@ def completed_weeks(y):
     return sorted({g["week"] for g in json.load(open(p)) if g.get("completed")})
 
 
-def fetch_qb(c, y, cur, force):
+def fetch_weekly(c, name, y, cur, force):
+    tmpl, endpoint, extra, jsonl = WEEKLY[name]
     weeks = completed_weeks(y)
     if not weeks and c.dry_run:
-        print(f"  [dry-run] QB {y}: weeks come from hist/games{y}.json once it exists")
+        print(f"  [dry-run] {name} {y}: weeks come from hist/games{y}.json once it exists")
     for wk in weeks:
-        path = f"qbdata/QB{y}w{wk}.txt"
+        path = tmpl.format(y=y, w=wk)
         latest = y == cur and wk == weeks[-1]
         if os.path.exists(path) and not force and not latest:
             continue
-        data = c.get("/games/players", {"year": y, "week": wk, "category": "passing", **REG})
+        data = c.get(endpoint, {"year": y, "week": wk, **extra})
         if c.dry_run:
             continue
-        write(path, data, jsonl=True)
-        print(f"  {path}: {len(data)} games")
+        write(path, data, jsonl=jsonl)
+        print(f"  {path}: {len(data)} rows")
 
 
 def fetch_raw(c, cur):
@@ -170,7 +181,7 @@ def parse_years(s):
 
 
 def main(argv=None):
-    allowed = list(SEASON_SETS) + list(GROUPS) + SPECIAL
+    allowed = list(SEASON_SETS) + list(WEEKLY) + list(GROUPS) + SPECIAL
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--years", default=f"{FIRST}-{CUR}", help="e.g. 2020-2026 or 2024,2026 (default %(default)s)")
     ap.add_argument("--current", type=int, default=CUR, help="current season; always refreshed (default %(default)s)")
@@ -187,8 +198,9 @@ def main(argv=None):
         sys.exit("CFBD_API_KEY is not set. Export it (export CFBD_API_KEY=...) or put it in .env.")
 
     want = a.only or allowed
-    sets = [s for w in want for s in GROUPS.get(w, [w]) if s in SEASON_SETS]
-    sets = list(dict.fromkeys(sets))
+    expanded = list(dict.fromkeys(s for w in want for s in GROUPS.get(w, [w])))
+    sets = [s for s in expanded if s in SEASON_SETS]
+    weekly = [s for s in expanded if s in WEEKLY]
     years = parse_years(a.years)
     c = Client(key, dry_run=a.dry_run)
 
@@ -210,8 +222,10 @@ def main(argv=None):
             run(f"{name} {y}", fetch_season_set, c, name, y, a.current, a.force)
             if name in POST_SETS and y == a.current:
                 run(f"{name} {y} postseason", fetch_season_set, c, name, y, a.current, a.force, POST_SETS)
-        if "qb" in want and y >= a.qb_from:
-            run(f"qb {y}", fetch_qb, c, y, a.current, a.force)
+        for name in weekly:
+            if name == "qb" and y < a.qb_from:
+                continue
+            run(f"{name} {y}", fetch_weekly, c, name, y, a.current, a.force)
     if "raw" in want:
         print(f"Current season inputs (raw/, {a.current})")
         run("raw", fetch_raw, c, a.current)
