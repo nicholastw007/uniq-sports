@@ -383,14 +383,21 @@ async function players(){
   const lead = list[0];
   hero(`<div class="hero"><div><h1>${lead ? esc(lead.name) + ' leads FBS ' + g.name + ' in ' + col[1] : 'No qualified ' + g.name}</h1><p>${SEASON} season${SEASON === CUR ? ' through Week ' + M.throughWeek : ''}. Qualified: at least ${Math.round(g.q[2] * (SEASON === 2020 ? 0.6 : 1))} ${({ATT: 'pass attempts', CAR: 'carries', REC: 'catches', TOT: 'tackles', FGA: 'field-goal tries'})[g.q[1]]}. Tap a column to re-sort.</p></div>${figs([[lead ? col[3](col[2](lead)) : '–', lead ? esc(lead.team) : ''], [String(list.length), 'qualified ' + g.name], [String(SEASON), 'season']])}</div>`);
   const qq = pState.q.trim().toLowerCase();
-  const rows = (qq ? list.filter(p => p.name.toLowerCase().includes(qq) || p.team.toLowerCase().includes(qq)) : list);
+  const qset = new Set(list); const rankOf = new Map(list.map((p, i) => [p, i + 1]));
+  const hit = p => p.name.toLowerCase().includes(qq) || p.team.toLowerCase().includes(qq);
+  const dirSort = (a, b) => { const va = col[2](a), vb = col[2](b); if (va == null) return vb == null ? 0 : 1; if (vb == null) return -1; return col[4] ? vb - va : va - vb; };
+  // The filter searches every player at this position, not only qualified ones; below-minimum players follow the ranked ones.
+  const rows = qq ? list.filter(hit).concat(ps.filter(p => p.g === pState.g && !qset.has(p) && hit(p)).sort(dirSort)) : list;
+  const elsewhere = qq && !rows.length ? ps.filter(p => p.g !== pState.g && hit(p)).slice(0, 5) : [];
   const shown = rows.slice(0, pState.n);
   $('#main').innerHTML = `<div class="controls"><div class="seg" role="group" aria-label="Position">${Object.keys(GROUPS).map(k => `<button data-g="${k}" class="${k === pState.g ? 'on' : ''}">${k}</button>`).join('')}</div>
     <a class="more" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:0" href="#${H('pc--')}">Compare players</a>
     <input id="pq" type="search" placeholder="Filter by player or team" value="${esc(pState.q)}" style="height:42px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);flex:1 1 200px;max-width:320px"></div>
   <div class="scroll"><table class="ptab"><thead><tr><th>#</th><th>Player</th>${g.cols.map(c => `<th><button class="sortb ${c[0] === sortKey ? 'on' : ''}" data-s="${c[0]}">${c[1]}</button></th>`).join('')}</tr></thead><tbody>
-  ${shown.map(p => `<tr><td>${list.indexOf(p) + 1}</td><td><a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a><div class="tc">${esc(p.team)}</div></td>${g.cols.map(c => `<td class="${c[0] === sortKey ? 'pv' : ''}">${c[3](c[2](p))}</td>`).join('')}</tr>`).join('')}
+  ${shown.map(p => `<tr><td>${rankOf.get(p) || '–'}</td><td><a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a><div class="tc">${esc(p.team)}${qset.has(p) ? '' : ' · below minimum'}</div></td>${g.cols.map(c => `<td class="${c[0] === sortKey ? 'pv' : ''}">${c[3](c[2](p))}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
+  ${qq && !rows.length ? `<p class="dim" style="margin-top:12px">No ${g.name} match "${esc(pState.q)}".${elsewhere.length ? ' Found at other positions: ' + elsewhere.map(p => `<a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a> (${esc(p.g)}, ${esc(p.team)})`).join(', ') + '.' : ''}</p>` : ''}
+  ${qq && rows.some(p => !qset.has(p)) ? `<p class="dim" style="margin-top:8px">Players marked "below minimum" aren't ranked; they're shown because they match your filter.</p>` : ''}
   ${rows.length > pState.n ? `<button class="more" id="pmore">Show all ${rows.length}</button>` : ''}
   <p class="note">EPA added = total expected points added on the player's plays (garbage time removed); EPA/play is the per-play average. Usage = share of the team's plays (receivers: passing plays) that went to the player. Adj. EPA/play subtracts the average effect of the defenses each player faced (pass defenses for passing plays, run defenses for runs). Other stats are raw.</p>`;
   document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { pState = {g: b.dataset.g, sort: null, q: pState.q, n: 50}; players(); });
