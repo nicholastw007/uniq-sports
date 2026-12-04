@@ -506,7 +506,7 @@ const GROUPS = {
 };
 GROUPS.TE.cols = GROUPS.WR.cols;
 const qualifies = (p, y) => { const g = GROUPS[p.g]; const q = g.q; return (val(p, q[0], q[1]) || 0) >= q[2] * (y === 2020 ? 0.6 : 1); };
-let pState = {g: 'QB', sort: null, q: '', n: 50};
+let pState = {g: 'QB', sort: null, q: '', n: 50, conf: 'All'};
 function ranked(ps, g, colKey){
   const col = GROUPS[g].cols.find(c => c[0] === colKey);
   const pool = ps.filter(p => p.g === g && qualifies(p, SEASON) && col[2](p) != null);
@@ -518,20 +518,24 @@ async function players(){
   let ps; try { ps = await usePlayers(SEASON); } catch(e) { $('#main').innerHTML = '<p>Player data could not load. Refresh to try again.</p>'; return; }
   const g = GROUPS[pState.g]; const sortKey = pState.sort && g.cols.some(c => c[0] === pState.sort) ? pState.sort : g.sort;
   const col = g.cols.find(c => c[0] === sortKey);
-  let list = ranked(ps, pState.g, sortKey);
+  const pconfs = ['All', ...[...new Set(T.map(t => t.conf))].sort()];
+  if (!pconfs.includes(pState.conf)) pState.conf = 'All';
+  const confOk = p => pState.conf === 'All' || BY[p.team]?.conf === pState.conf;
+  let list = ranked(ps, pState.g, sortKey).filter(confOk);
   const lead = list[0];
-  hero(`<div class="hero"><div><h1>${lead ? esc(lead.name) + ' leads FBS ' + g.name + ' in ' + col[1] : 'No qualified ' + g.name}</h1><p>${SEASON} season${SEASON === CUR ? ' through Week ' + M.throughWeek : ''}. Qualified: at least ${Math.round(g.q[2] * (SEASON === 2020 ? 0.6 : 1))} ${({ATT: 'pass attempts', CAR: 'carries', REC: 'catches', TOT: 'tackles', FGA: 'field-goal tries'})[g.q[1]]}. Tap a column to re-sort.</p></div>${figs([[lead ? col[3](col[2](lead)) : '–', lead ? esc(lead.team) : ''], [String(list.length), 'qualified ' + g.name], [String(SEASON), 'season']])}</div>`);
+  hero(`<div class="hero"><div><h1>${lead ? esc(lead.name) + ' leads ' + (pState.conf === 'All' ? 'FBS' : esc(pState.conf)) + ' ' + g.name + ' in ' + col[1] : 'No qualified ' + g.name}</h1><p>${SEASON} season${SEASON === CUR ? ' through Week ' + M.throughWeek : ''}. Qualified: at least ${Math.round(g.q[2] * (SEASON === 2020 ? 0.6 : 1))} ${({ATT: 'pass attempts', CAR: 'carries', REC: 'catches', TOT: 'tackles', FGA: 'field-goal tries'})[g.q[1]]}. Tap a column to re-sort.</p></div>${figs([[lead ? col[3](col[2](lead)) : '–', lead ? esc(lead.team) : ''], [String(list.length), 'qualified ' + g.name], [String(SEASON), 'season']])}</div>`);
   const qq = pState.q.trim().toLowerCase();
   const qset = new Set(list); const rankOf = new Map(list.map((p, i) => [p, i + 1]));
   const hit = p => p.name.toLowerCase().includes(qq) || p.team.toLowerCase().includes(qq);
   const dirSort = (a, b) => { const va = col[2](a), vb = col[2](b); if (va == null) return vb == null ? 0 : 1; if (vb == null) return -1; return col[4] ? vb - va : va - vb; };
   // The filter searches every player at this position, not only qualified ones; below-minimum players follow the ranked ones.
-  const rows = qq ? list.filter(hit).concat(ps.filter(p => p.g === pState.g && !qset.has(p) && hit(p)).sort(dirSort)) : list;
+  const rows = qq ? list.filter(hit).concat(ps.filter(p => p.g === pState.g && !qset.has(p) && confOk(p) && hit(p)).sort(dirSort)) : list;
   const elsewhere = qq && !rows.length ? ps.filter(p => p.g !== pState.g && hit(p)).slice(0, 5) : [];
   const shown = rows.slice(0, pState.n);
   $('#main').innerHTML = `<div class="controls"><div class="seg" role="group" aria-label="Position">${Object.keys(GROUPS).map(k => `<button data-g="${k}" class="${k === pState.g ? 'on' : ''}">${k}</button>`).join('')}</div>
     <a class="more" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:0" href="#${H('pc--')}">Compare players</a>
-    <input id="pq" type="search" placeholder="Filter by player or team" value="${esc(pState.q)}" style="height:42px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);flex:1 1 200px;max-width:320px"></div>
+    <input id="pq" type="search" placeholder="Filter by player or team" value="${esc(pState.q)}" style="height:42px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);flex:1 1 200px;max-width:320px">
+    <select id="pconf" aria-label="Conference">${pconfs.map(c => `<option ${c === pState.conf ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   <div class="scroll"><table class="ptab"><thead><tr><th>#</th><th>Player</th>${g.cols.map(c => `<th><button class="sortb ${c[0] === sortKey ? 'on' : ''}" data-s="${c[0]}" title="${esc(TIPS[c[1]] || '')}">${c[1]}</button></th>`).join('')}</tr></thead><tbody>
   ${shown.map(p => `<tr><td>${rankOf.get(p) || '–'}</td><td><a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a><div class="tc">${esc(p.team)}${qset.has(p) ? '' : ' · below minimum'}</div></td>${g.cols.map(c => `<td class="${c[0] === sortKey ? 'pv' : ''}">${c[3](c[2](p))}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
@@ -539,10 +543,11 @@ async function players(){
   ${qq && rows.some(p => !qset.has(p)) ? `<p class="dim" style="margin-top:8px">Players marked "below minimum" aren't ranked; they're shown because they match your filter.</p>` : ''}
   ${rows.length > pState.n ? `<button class="more" id="pmore">Show all ${rows.length}</button>` : ''}
   <p class="note">EPA added = total expected points added on the player's plays (garbage time removed); EPA/play is the per-play average. Usage = share of the team's plays (receivers: passing plays) that went to the player. Adj. EPA/play subtracts the average effect of the defenses each player faced (pass defenses for passing plays, run defenses for runs). Other stats are raw.</p>`;
-  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { pState = {g: b.dataset.g, sort: null, q: pState.q, n: 50}; players(); });
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { pState = {g: b.dataset.g, sort: null, q: pState.q, n: 50, conf: pState.conf}; players(); });
   document.querySelectorAll('.sortb').forEach(b => b.onclick = () => { pState.sort = b.dataset.s; pState.n = 50; players(); });
   const pq = $('#pq'); pq.oninput = () => { pState.q = pq.value; pState.n = 50; clearTimeout(pq._t); pq._t = setTimeout(() => { players().then(() => { const el = $('#pq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); }, 250); };
   const pm = $('#pmore'); if (pm) pm.onclick = () => { pState.n = 9999; players(); };
+  $('#pconf').onchange = e => { pState.conf = e.target.value; pState.n = 50; players(); };
 }
 async function player(id){
   let ps; try { ps = await usePlayers(SEASON); } catch(e) { $('#main').innerHTML = '<p>Player data could not load.</p>'; return; }
@@ -551,13 +556,15 @@ async function player(id){
   const g = GROUPS[p.g], t = BY[p.team], c = okColor(t?.color), bg = lum(c) > .6 ? '#10223a' : c;
   const peers = ps.filter(x => x.g === p.g && qualifies(x, SEASON));
   const q = qualifies(p, SEASON);
+  const pconf = t?.conf, cpeers = peers.filter(x => BY[x.team]?.conf === pconf);
   const pr = g.cols.map(col => { const v = col[2](p); if (v == null) return null;
     const pool = peers.map(col[2]).filter(x => x != null); if (!pool.length) return null;
     const better = pool.filter(x => col[4] ? x > v : x < v).length; const pct = Math.round(100 * (1 - better / pool.length));
-    return {col, v, rank: better + 1, n: pool.length, pct: Math.max(0, Math.min(100, pct))}; }).filter(Boolean);
+    const cpool = cpeers.map(col[2]).filter(x => x != null); const crank = cpool.filter(x => col[4] ? x > v : x < v).length + 1;
+    return {col, v, rank: better + 1, n: pool.length, crank, cn: cpool.length, pct: Math.max(0, Math.min(100, pct))}; }).filter(Boolean);
   const big = pr.slice(0, 4);
   hero(`<div class="thead" style="background:${bg};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(p.name)}</div><div class="sub">${esc(p.pos)} · <a href="#${H(slug(p.team))}" style="color:inherit">${esc(p.team)}</a> · ${SEASON}</div>
-    <div class="big3">${big.map(b => `<div class="fig1"><div class="n">${b.col[3](b.v)}</div><div class="l">${tipd(b.col[1])}${q ? ', ' + ord(b.rank) + ' of ' + b.n : ''}</div></div>`).join('')}</div></div>`);
+    <div class="big3">${big.map(b => `<div class="fig1"><div class="n">${b.col[3](b.v)}</div><div class="l">${tipd(b.col[1])}${q ? ', ' + ord(b.rank) + ' of ' + b.n : ''}${q && pconf && b.cn > 1 ? `<br>${ord(b.crank)} of ${b.cn} in ${esc(pconf)}` : ''}</div></div>`).join('')}</div></div>`);
   $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel"><h2>Compared with FBS ${g.name}</h2>
     <p class="legend">Percentile among ${peers.length} qualified ${g.name}${q ? '' : ' (this player is below the qualifying minimum, so treat these as rough)'}. Further right is better.</p>
     ${pr.map(b => `<div class="prow"><span>${tipd(b.col[1])}</span><span class="pbar2"><i style="width:${b.pct}%"></i></span><span class="num">${b.col[3](b.v)}</span></div>`).join('')}</section>
