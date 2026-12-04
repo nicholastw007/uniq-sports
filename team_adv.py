@@ -29,29 +29,29 @@ OFF_TD = {"Rushing Touchdown", "Passing Touchdown"}
 SKIP_DRIVES = {"END OF HALF", "END OF GAME", "END OF 4TH QUARTER", "Uncategorized", "KICKOFF"}
 BUCKETS = (("s", 1, 3), ("m", 4, 6), ("l", 7, 99))
 
-# key, label, group, format, higher is better for an offense, description
+# key, label, group, format, higher is better for an offense, description, short label (leaderboard column)
 DEFS = [
-    ("sr", "Success rate", "Efficiency", "pct", True, "Share of plays that gain 50% of the needed yards on 1st down, 70% on 2nd, 100% on 3rd/4th."),
-    ("ly", "Line yards per carry", "Efficiency", "f2", True, "Rushing yards credited to the offensive line (0–4 yds full, 5–10 yds half, losses 120%)."),
-    ("stuff", "Stuff rate", "Efficiency", "pct", False, "Share of runs stopped at or behind the line of scrimmage."),
-    ("xrun", "Explosive runs (10+ yds) per game", "Explosiveness", "f1", True, "Runs of 10 or more yards per game."),
-    ("xpass", "Explosive passes (20+ yds) per game", "Explosiveness", "f1", True, "Completions of 20 or more yards per game."),
-    ("rzTD", "Red zone TD %", "Red zone", "pct", True, "Drives reaching the opponent's 20 that end in a touchdown."),
-    ("rzSc", "Red zone scoring %", "Red zone", "pct", True, "Red zone trips that end in a touchdown or field goal."),
-    ("rzRun", "Red zone TD % by run", "Red zone", "pct", True, "Red zone trips that end in a rushing touchdown."),
-    ("rzPass", "Red zone TD % by pass", "Red zone", "pct", True, "Red zone trips that end in a passing touchdown."),
-    ("d3s", "3rd down, 1–3 yds to go", "Downs", "pct", True, "Conversion rate on 3rd down needing 1–3 yards."),
-    ("d3m", "3rd down, 4–6 yds to go", "Downs", "pct", True, "Conversion rate on 3rd down needing 4–6 yards."),
-    ("d3l", "3rd down, 7+ yds to go", "Downs", "pct", True, "Conversion rate on 3rd down needing 7 or more yards."),
-    ("d4s", "4th down, 1–3 yds to go", "Downs", "pct", True, "Conversion rate on 4th-down attempts needing 1–3 yards."),
-    ("d4m", "4th down, 4–6 yds to go", "Downs", "pct", True, "Conversion rate on 4th-down attempts needing 4–6 yards."),
-    ("d4l", "4th down, 7+ yds to go", "Downs", "pct", True, "Conversion rate on 4th-down attempts needing 7 or more yards."),
-    ("ppd", "Points per drive", "Drives", "f2", True, "Offensive points per drive (TD 6–8 as scored, FG 3), excluding end-of-half drives."),
-    ("fp", "Avg. starting field position", "Drives", "fp", True, "Average yard line where drives start (Own 30 = 30 yards from own goal line)."),
-    ("p40", "Points per trip inside the 40", "Drives", "f2", True, "Points per drive that reaches the opponent's 40."),
-    ("havoc", "Havoc rate", "Havoc", "pct", False, "Plays with a tackle for loss, forced fumble, interception or pass breakup. Offense: havoc suffered; defense: havoc created."),
-    ("havF7", "Front-seven havoc rate", "Havoc", "pct", False, "Havoc plays made by defensive linemen and linebackers."),
-    ("havDB", "Defensive-back havoc rate", "Havoc", "pct", False, "Havoc plays made by defensive backs."),
+    ("sr", "Success rate", "Efficiency", "pct", True, "Share of plays that gain 50% of the needed yards on 1st down, 70% on 2nd, 100% on 3rd/4th.", "Success"),
+    ("ly", "Line yards per carry", "Efficiency", "f2", True, "Rushing yards credited to the offensive line (0–4 yds full, 5–10 yds half, losses 120%).", "Line yds"),
+    ("stuff", "Stuff rate", "Efficiency", "pct", False, "Share of runs stopped at or behind the line of scrimmage.", "Stuff"),
+    ("xrun", "Explosive runs (10+ yds) per game", "Explosiveness", "f1", True, "Runs of 10 or more yards per game.", "Expl. runs/g"),
+    ("xpass", "Explosive passes (20+ yds) per game", "Explosiveness", "f1", True, "Completions of 20 or more yards per game.", "Expl. passes/g"),
+    ("rzTD", "Red zone TD %", "Red zone", "pct", True, "Drives reaching the opponent's 20 that end in a touchdown.", "RZ TD"),
+    ("rzSc", "Red zone scoring %", "Red zone", "pct", True, "Red zone trips that end in a touchdown or field goal.", "RZ score"),
+    ("rzRun", "Red zone TD % by run", "Red zone", "pct", True, "Red zone trips that end in a rushing touchdown.", "RZ run TD"),
+    ("rzPass", "Red zone TD % by pass", "Red zone", "pct", True, "Red zone trips that end in a passing touchdown.", "RZ pass TD"),
+    ("d3s", "3rd down, 1–3 yds to go", "Downs", "pct", True, "Conversion rate on 3rd down needing 1–3 yards.", "3rd 1–3"),
+    ("d3m", "3rd down, 4–6 yds to go", "Downs", "pct", True, "Conversion rate on 3rd down needing 4–6 yards.", "3rd 4–6"),
+    ("d3l", "3rd down, 7+ yds to go", "Downs", "pct", True, "Conversion rate on 3rd down needing 7 or more yards.", "3rd 7+"),
+    ("d4s", "4th down, 1–3 yds to go", "Downs", "pct", True, "Conversion rate on 4th-down attempts needing 1–3 yards.", "4th 1–3"),
+    ("d4m", "4th down, 4–6 yds to go", "Downs", "pct", True, "Conversion rate on 4th-down attempts needing 4–6 yards.", "4th 4–6"),
+    ("d4l", "4th down, 7+ yds to go", "Downs", "pct", True, "Conversion rate on 4th-down attempts needing 7 or more yards.", "4th 7+"),
+    ("ppd", "Points per drive", "Drives", "f2", True, "Offensive points per drive (TD 6–8 as scored, FG 3), excluding end-of-half drives.", "Pts/drive"),
+    ("fp", "Avg. starting field position", "Drives", "fp", True, "Average yard line where drives start (Own 30 = 30 yards from own goal line).", "Start pos."),
+    ("p40", "Points per trip inside the 40", "Drives", "f2", True, "Points per drive that reaches the opponent's 40.", "Pts/trip 40"),
+    ("havoc", "Havoc rate", "Havoc", "pct", False, "Plays with a tackle for loss, forced fumble, interception or pass breakup. Offense: havoc suffered; defense: havoc created.", "Havoc"),
+    ("havF7", "Front-seven havoc rate", "Havoc", "pct", False, "Havoc plays made by defensive linemen and linebackers.", "F7 havoc"),
+    ("havDB", "Defensive-back havoc rate", "Havoc", "pct", False, "Havoc plays made by defensive backs.", "DB havoc"),
 ]
 KEYS = [d[0] for d in DEFS]
 HIGH = {d[0]: d[4] for d in DEFS}

@@ -500,7 +500,7 @@ async function comparePlayers(a, b){
 }
 
 // ---- Advanced stats (play-by-play team stats; t.adv[key] = [offRaw, offAdj, defRaw, defAdj, offRawRk, offAdjRk, defRawRk, defAdjRk])
-const ADEFS = ((M.adv || {}).defs || []).map(d => ({k: d[0], label: d[1], group: d[2], fmt: d[3], high: d[4], desc: d[5]}));
+const ADEFS = ((M.adv || {}).defs || []).map(d => ({k: d[0], label: d[1], group: d[2], fmt: d[3], high: d[4], desc: d[5], short: d[6] || d[1]}));
 const AGROUPS = [...new Set(ADEFS.map(d => d.group))];
 const afmt = (f, v, long) => v == null ? '–' : f === 'pct' ? (v * 100).toFixed(1) + '%' : f === 'f1' ? v.toFixed(1) : f === 'fp' ? (long ? 'Own ' : '') + v.toFixed(1) : v.toFixed(2);
 // side: 'off' or 'def'; adj: true/false -> [value, national rank]
@@ -536,7 +536,7 @@ function stats(){
     <div class="seg" role="group" aria-label="Opponent adjustment"><button data-sadj="1" class="${sState.adj ? 'on' : ''}">Adjusted</button><button data-sadj="0" class="${!sState.adj ? 'on' : ''}">Raw</button></div>
     <select id="sconf" aria-label="Conference">${confs.map(c => `<option ${c === sState.conf ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   <div class="controls"><div class="seg" role="group" aria-label="Stat group">${[...AGROUPS, 'All'].map(g => `<button data-sgrp="${esc(g)}" class="${g === sState.group ? 'on' : ''}">${esc(g)}</button>`).join('')}</div></div>
-  <div class="scroll"><table class="stab"><thead><tr><th>#</th><th>Team</th>${cols.map(d => `<th><button class="sortb ${d.k === col.k ? 'on' : ''}" data-ss="${d.k}" title="${esc(d.desc)}">${esc(d.label)}</button></th>`).join('')}</tr></thead><tbody>
+  <div class="scroll"><table class="stab"><thead><tr><th>#</th><th>Team</th>${cols.map(d => `<th><button class="sortb ${d.k === col.k ? 'on' : ''}" data-ss="${d.k}" title="${esc(d.label + ': ' + d.desc)}">${esc(d.short)}</button></th>`).join('')}</tr></thead><tbody>
   ${shown.map(t => `<tr><td>${rk(t) === 9999 ? '–' : rk(t)}</td><td><a href="#${H(slug(t.team))}"><b>${esc(t.team)}</b></a><div class="tc">${esc(t.conf)}</div></td>${cols.map(d => { const [v, r] = aval(t, d.k, sState.side, sState.adj); return `<td class="${d.k === col.k ? 'pv' : ''}">${afmt(d.fmt, v)}<span class="rk2">${r ?? '–'}</span></td>`; }).join('')}</tr>`).join('')}
   </tbody></table></div>
   ${list.length > sState.n ? `<button class="more" id="smore">Show all ${list.length} teams</button>` : ''}
