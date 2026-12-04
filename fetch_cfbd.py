@@ -10,6 +10,7 @@ Layout written (all git-ignored):
   players_raw/{Pass,Rush,Rec,Def,Int,Kick,PPA,Usage,Rankings}{Y}.txt   players_build.py
   qbdata/QB{Y}w{W}.txt  (one game per line; seasons >= --qb-from)  qb*.py
   hist/plays/{Y}w{WW}.json.gz, hist/drives{Y}.json.gz, hist/havoc{Y}.json   team_adv.py (play-by-play team stats)
+  hist/defbox/{Y}w{WW}.json.gz  (defensive box scores, seasons >= PBU_FROM)  pbu_build.py (games played, name matching)
   raw/games.json, raw/adv.json, raw/adv{CUR-1}.json, raw/teams.json, raw/totals.json   engine.py, build.py
 
 Completed past seasons are only downloaded once (use --force to re-download). Current-season files are
@@ -28,6 +29,7 @@ import requests
 BASE = "https://api.collegefootballdata.com"
 FIRST, CUR = 2020, 2026
 QB_FROM = 2024   # qbw.py turns on current-QB weighting for every season it finds QB files for, so keep this as-is
+PBU_FROM = 2026  # play-by-play names the defender on pass breakups reliably only from 2026 (pbu_build.py)
 REG = {"seasonType": "regular"}
 NO_GT = {"excludeGarbageTime": "true"}   # the model was tuned on garbage-time-filtered data
 
@@ -55,6 +57,7 @@ SEASON_SETS = {
 WEEKLY = {
     "qb":    ("qbdata/QB{y}w{w}.txt", "/games/players", {"category": "passing", **REG}, True),
     "plays": ("hist/plays/{y}w{w:02d}.json.gz", "/plays", {"classification": "fbs", **REG}, False),
+    "defbox": ("hist/defbox/{y}w{w:02d}.json.gz", "/games/players", {"category": "defensive", "classification": "fbs", **REG}, False),
 }
 # Current-season postseason (bowls, playoff), kept apart so the regular-season files the models read are unchanged.
 POST_SETS = {
@@ -63,7 +66,7 @@ POST_SETS = {
 }
 GROUPS = {"players": ["pass", "rush", "rec", "def", "int", "kick", "ppa", "usage", "rankings"],
           "prior": ["talent", "returning", "portal"],
-          "pbp": ["plays", "drives", "havoc"]}
+          "pbp": ["plays", "drives", "havoc", "defbox"]}
 SPECIAL = ["raw"]   # current-season engine inputs under raw/
 
 
@@ -223,7 +226,7 @@ def main(argv=None):
             if name in POST_SETS and y == a.current:
                 run(f"{name} {y} postseason", fetch_season_set, c, name, y, a.current, a.force, POST_SETS)
         for name in weekly:
-            if name == "qb" and y < a.qb_from:
+            if (name == "qb" and y < a.qb_from) or (name == "defbox" and y < PBU_FROM):
                 continue
             run(f"{name} {y}", fetch_weekly, c, name, y, a.current, a.force)
     if "raw" in want:
