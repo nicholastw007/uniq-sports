@@ -161,13 +161,15 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
   </div>
   <div id="hero" class="wrap pad"></div>
 </header>
-<div class="tbar"><div class="wrap pad"><b>Tester preview.</b> Prototype with data frozen after Week 13 of the 2026 season. Not betting advice. <a href="#feedback">Tell us what you think</a></div></div>
+<div class="tbar"><div class="wrap pad"><b>Tester preview.</b> Prototype<span id="tbdata">, updated automatically</span>. Not betting advice. <a href="#feedback">Tell us what you think</a></div></div>
 <main class="wrap pad" id="main"><p class="dim" id="loading">Loading 2026 team data…</p></main>
 <script id="inline" type="application/json">__INLINE__</script>
 <script>
 {
 const D = JSON.parse(document.getElementById('inline').textContent);
 const M = D.meta, UP = D.upcoming;
+{ const tb = document.getElementById('tbdata'); if (tb && M) { const d = M.generated ? new Date(M.generated + 'T12:00:00') : null;
+  tb.textContent = ' with ' + (M.season || '') + ' data through Week ' + M.throughWeek + (d && !isNaN(d) ? ', updated ' + d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : ''); } }
 let T = [], BY = {}, state = {sort:'power', adj:true, conf:'All', n:25};
 const SEASONS = Object.keys(M.seasons || {[M.season]: {}}).map(Number).sort((a, b) => b - a);
 const CUR = M.season; let SEASON = CUR; const STORE = {};
