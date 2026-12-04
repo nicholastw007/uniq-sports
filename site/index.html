@@ -137,6 +137,8 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}.big3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.game{grid-template-columns:minmax(0,1fr)}.game>.num{text-align:left}.search{max-width:none;order:3;flex-basis:100%}.row{grid-template-columns:1.8em minmax(0,1.3fr) minmax(80px,1fr) 3.2em;gap:8px}.row .hm{display:none}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.fig1 .n{font-size:22px}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:no-preference){.pbar .s{transition:width .35s ease,left .35s ease}}
+.tip{text-decoration:underline dotted color-mix(in srgb,currentColor 55%,transparent);text-underline-offset:3px;cursor:help}
+#tipbox{position:fixed;z-index:60;display:none;max-width:260px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;font-weight:400;padding:8px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);pointer-events:none;text-align:left;white-space:normal}
 </style>
 </head>
 <body>
@@ -333,6 +335,45 @@ function method(){
 
 const PSTORE = {};
 const LBL = {COMPLETIONS: 'Comp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', YPA: 'Yds/att', CAR: 'Carries', YPC: 'Yds/carry', LONG: 'Long', REC: 'Catches', YPR: 'Yds/catch', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', 'QB HUR': 'QB hurries', PD: 'Pass def.', FGM: 'FG made', FGA: 'FG att', XPM: 'XP made', XPA: 'XP att', PTS: 'Points'};
+const TIPS = {
+  'EPA added': "Expected points added: the points this player's plays added beyond what an average play from the same down, distance and field spot would produce, summed over the season. Garbage time removed.",
+  'EPA': "Expected points added: how many points the player's plays added beyond an average play from the same down, distance and field spot. Total = season sum; per play = average, where 0 is average.",
+  'EPA/play': "EPA added divided by plays. 0 is an average play; higher is better.",
+  'EPA/rush': "EPA per running play. 0 is an average run; higher is better.",
+  'Adj. EPA/play': "EPA per play corrected for the defenses faced: tough opponents raise it, weak ones lower it. Passing plays use pass defenses, runs use run defenses.",
+  'Usage': "Share of the team's plays that went to this player as a passer, runner or receiver. For receivers it's the share of passing plays.",
+  'Pass yds': "Passing yards.", 'Rush yds': "Rushing yards.", 'Rec yds': "Receiving yards.", 'Yds': "Yards.",
+  'TD': "Touchdowns.", 'Rush TD': "Rushing touchdowns.", 'Rec TD': "Receiving touchdowns.",
+  'INT': "Interceptions: thrown, for passers; made, for defenders.",
+  'Comp %': "Completion percentage: completed passes divided by pass attempts.",
+  'Comp': "Completed passes.", 'Att': "Pass attempts.",
+  'Yds/att': "Passing yards per pass attempt.", 'Yds/carry': "Rushing yards per carry.", 'Yds/catch': "Receiving yards per catch.",
+  'Carries': "Running plays where the player took the handoff or kept the ball.", 'Catches': "Passes caught.",
+  'Long': "Longest single play (or longest field goal, for kickers).",
+  'Tackles': "Total tackles, solo plus assisted.", 'Solo': "Tackles made without help.",
+  'TFL': "Tackles for loss: tackles behind the line of scrimmage, sacks included.",
+  'Sacks': "Tackles of the quarterback behind the line on a pass play.",
+  'QB hurries': "Pressures that forced the quarterback to throw early or move, without a sack.",
+  'Pass def.': "Passes defended: passes broken up plus interceptions.",
+  'INT yds': "Yards returned after interceptions.",
+  'FG made': "Field goals made.", 'FG att': "Field goals attempted.", 'FG %': "Field goals made divided by attempted.",
+  'XP made': "Extra points made.", 'XP att': "Extra points attempted.",
+  'Points': "Points scored by kicking: 3 per field goal, 1 per extra point."
+};
+const tipd = (label, shown) => { const t = TIPS[label]; const s = esc(shown == null ? label : shown); return t ? `<span class="tip" tabindex="0" data-tip="${esc(t)}">${s}</span>` : s; };
+// One floating explainer for every [data-tip]: hover on a computer, tap on a phone, focus with a keyboard.
+const TIPBOX = (() => { const d = document.createElement('div'); d.id = 'tipbox'; d.setAttribute('role', 'tooltip'); document.body.appendChild(d); return d; })();
+let tipCur = null, tipHover = false;
+function tipShow(el, hover){ TIPBOX.textContent = el.dataset.tip; TIPBOX.style.display = 'block'; const r = el.getBoundingClientRect(), w = TIPBOX.offsetWidth, h = TIPBOX.offsetHeight;
+  let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+  TIPBOX.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; TIPBOX.style.top = y + 'px'; tipCur = el; tipHover = hover; }
+function tipHide(){ TIPBOX.style.display = 'none'; tipCur = null; }
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el) tipShow(el, true); else if (tipCur && tipHover) tipHide(); });
+document.addEventListener('click', e => { const el = e.target.closest('[data-tip]'); if (!el) { tipHide(); return; } if (tipCur === el && !tipHover) tipHide(); else tipShow(el, false); });
+document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) tipShow(el, false); });
+document.addEventListener('focusout', e => { if (tipCur && e.target === tipCur) tipHide(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tipHide(); });
+addEventListener('scroll', tipHide, {passive: true}); addEventListener('hashchange', tipHide);
 async function usePlayers(y){
   if (!PSTORE[y]) { const r = await fetch('players/' + y + '.json'); PSTORE[y] = await r.json(); }
   return PSTORE[y];
@@ -400,7 +441,7 @@ async function players(){
   $('#main').innerHTML = `<div class="controls"><div class="seg" role="group" aria-label="Position">${Object.keys(GROUPS).map(k => `<button data-g="${k}" class="${k === pState.g ? 'on' : ''}">${k}</button>`).join('')}</div>
     <a class="more" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:0" href="#${H('pc--')}">Compare players</a>
     <input id="pq" type="search" placeholder="Filter by player or team" value="${esc(pState.q)}" style="height:42px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);flex:1 1 200px;max-width:320px"></div>
-  <div class="scroll"><table class="ptab"><thead><tr><th>#</th><th>Player</th>${g.cols.map(c => `<th><button class="sortb ${c[0] === sortKey ? 'on' : ''}" data-s="${c[0]}">${c[1]}</button></th>`).join('')}</tr></thead><tbody>
+  <div class="scroll"><table class="ptab"><thead><tr><th>#</th><th>Player</th>${g.cols.map(c => `<th><button class="sortb ${c[0] === sortKey ? 'on' : ''}" data-s="${c[0]}" title="${esc(TIPS[c[1]] || '')}">${c[1]}</button></th>`).join('')}</tr></thead><tbody>
   ${shown.map(p => `<tr><td>${rankOf.get(p) || '–'}</td><td><a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a><div class="tc">${esc(p.team)}${qset.has(p) ? '' : ' · below minimum'}</div></td>${g.cols.map(c => `<td class="${c[0] === sortKey ? 'pv' : ''}">${c[3](c[2](p))}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
   ${qq && !rows.length ? `<p class="dim" style="margin-top:12px">No ${g.name} match "${esc(pState.q)}".${elsewhere.length ? ' Found at other positions: ' + elsewhere.map(p => `<a href="#${H('p-' + p.id)}"><b>${esc(p.name)}</b></a> (${esc(p.g)}, ${esc(p.team)})`).join(', ') + '.' : ''}</p>` : ''}
@@ -425,15 +466,15 @@ async function player(id){
     return {col, v, rank: better + 1, n: pool.length, pct: Math.max(0, Math.min(100, pct))}; }).filter(Boolean);
   const big = pr.slice(0, 4);
   hero(`<div class="thead" style="background:${bg};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(p.name)}</div><div class="sub">${esc(p.pos)} · <a href="#${H(slug(p.team))}" style="color:inherit">${esc(p.team)}</a> · ${SEASON}</div>
-    <div class="big3">${big.map(b => `<div class="fig1"><div class="n">${b.col[3](b.v)}</div><div class="l">${b.col[1]}${q ? ', ' + ord(b.rank) + ' of ' + b.n : ''}</div></div>`).join('')}</div></div>`);
+    <div class="big3">${big.map(b => `<div class="fig1"><div class="n">${b.col[3](b.v)}</div><div class="l">${tipd(b.col[1])}${q ? ', ' + ord(b.rank) + ' of ' + b.n : ''}</div></div>`).join('')}</div></div>`);
   $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel"><h2>Compared with FBS ${g.name}</h2>
     <p class="legend">Percentile among ${peers.length} qualified ${g.name}${q ? '' : ' (this player is below the qualifying minimum, so treat these as rough)'}. Further right is better.</p>
-    ${pr.map(b => `<div class="prow"><span>${b.col[1]}</span><span class="pbar2"><i style="width:${b.pct}%"></i></span><span class="num">${b.col[3](b.v)}</span></div>`).join('')}</section>
+    ${pr.map(b => `<div class="prow"><span>${tipd(b.col[1])}</span><span class="pbar2"><i style="width:${b.pct}%"></i></span><span class="num">${b.col[3](b.v)}</span></div>`).join('')}</section>
     <section class="panel"><h2>Season line</h2><div class="scroll"><table><tbody>
     ${[['pass', 'Passing', ['COMPLETIONS', 'ATT', 'YDS', 'TD', 'INT', 'YPA']], ['rush', 'Rushing', ['CAR', 'YDS', 'YPC', 'TD', 'LONG']], ['rec', 'Receiving', ['REC', 'YDS', 'YPR', 'TD', 'LONG']], ['def', 'Defense', ['TOT', 'SOLO', 'TFL', 'SACKS', 'QB HUR', 'PD', 'TD']], ['int', 'Interceptions', ['INT', 'YDS', 'TD']], ['kick', 'Kicking', ['FGM', 'FGA', 'LONG', 'XPM', 'XPA', 'PTS']]]
-      .filter(([k]) => p.s[k]).map(([k, label, keys]) => `<tr><td><b>${label}</b></td><td style="text-align:left;white-space:normal">${keys.filter(x => p.s[k][x] != null).map(x => `${LBL[x] || esc(x)} ${esc(p.s[k][x])}`).join(' · ')}</td></tr>`).join('')}
-    ${p.s.epa ? `<tr><td><b>EPA</b></td><td style="text-align:left;white-space:normal">${p.s.epa.allN || 0} plays · ${sg1(p.s.epa.allT)} total · ${f3(p.s.epa.all)} per play${p.s.epa.pass != null ? ' · pass ' + f3(p.s.epa.pass) : ''}${p.s.epa.rush != null ? ' · rush ' + f3(p.s.epa.rush) : ''}</td></tr>` : ''}
-    ${p.s.use ? `<tr><td><b>Usage</b></td><td style="text-align:left;white-space:normal">${pct3(p.s.use.overall)} of team plays${p.s.use.pass != null ? ' · ' + pct3(p.s.use.pass) + ' of passes' : ''}${p.s.use.rush != null ? ' · ' + pct3(p.s.use.rush) + ' of runs' : ''}</td></tr>` : ''}
+      .filter(([k]) => p.s[k]).map(([k, label, keys]) => `<tr><td><b>${label}</b></td><td style="text-align:left;white-space:normal">${keys.filter(x => p.s[k][x] != null).map(x => `${tipd(LBL[x] || x)} ${esc(p.s[k][x])}`).join(' · ')}</td></tr>`).join('')}
+    ${p.s.epa ? `<tr><td><b>${tipd('EPA')}</b></td><td style="text-align:left;white-space:normal">${p.s.epa.allN || 0} plays · ${sg1(p.s.epa.allT)} total · ${f3(p.s.epa.all)} per play${p.s.epa.pass != null ? ' · pass ' + f3(p.s.epa.pass) : ''}${p.s.epa.rush != null ? ' · rush ' + f3(p.s.epa.rush) : ''}</td></tr>` : ''}
+    ${p.s.use ? `<tr><td><b>${tipd('Usage')}</b></td><td style="text-align:left;white-space:normal">${pct3(p.s.use.overall)} of team plays${p.s.use.pass != null ? ' · ' + pct3(p.s.use.pass) + ' of passes' : ''}${p.s.use.rush != null ? ' · ' + pct3(p.s.use.rush) + ' of runs' : ''}</td></tr>` : ''}
     </tbody></table></div><p class="note"><a href="#${H('pc-' + p.id + '-')}"><b>Compare with another ${esc(g.name.replace(/s$/, ''))}</b></a> · <a href="#${H(slug(p.team))}">${esc(p.team)} team page</a> · <a href="#${H('players')}">All ${g.name}</a></p></section></div>
   <section class="panel" style="margin-top:26px"><h2>Career, 2020–2026</h2><div id="career" class="dim">Loading…</div></section>`;
   careerTable(p);
@@ -463,7 +504,7 @@ async function careerTable(p){
   let c; try { c = await useCareers(); } catch(e) { el.textContent = ''; return; }
   const rows = c[p.id]; if (!rows) { el.innerHTML = '<p class="dim">Only one season of FBS data so far (2020–2026).</p>'; return; }
   const lab = KPI_LABELS[p.g];
-  el.innerHTML = `<div class="scroll"><table><thead><tr><th>Season</th><th>Team</th>${lab.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>
+  el.innerHTML = `<div class="scroll"><table><thead><tr><th>Season</th><th>Team</th>${lab.map(l => `<th>${tipd(l)}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => { const y = r[0]; const href = '#' + (y === CUR ? 'p-' + p.id : 'y' + y + '-p-' + p.id); const kl = KPI_LABELS[r[3]] || lab;
       return `<tr${y === SEASON ? ' style="font-weight:700"' : ''}><td><a href="${href}">${y}</a></td><td style="text-align:left">${esc(r[1])}</td>${r.slice(4).map((v, i) => `<td>${kfmt(kl[i], v)}</td>`).join('')}</tr>`; }).join('')}
   </tbody></table></div>`;
@@ -492,7 +533,7 @@ async function comparePlayers(a, b){
   ${both && !sameName ? `<section class="panel" style="margin-top:22px"><div class="cmpgrid">${head(A)}<div></div>${head(B2)}</div>
     ${G2.cols.map(c => { const va = c[2](A), vb = c[2](B2); const aw = va != null && vb != null && (c[4] ? va > vb : va < vb), bw = va != null && vb != null && (c[4] ? vb > va : vb < va);
       const pa = pctOf(c, va), pb = pctOf(c, vb);
-      return `<div class="cmprow"><div class="cv l ${aw ? 'win' : ''}"><span class="num">${c[3](va)}</span><span class="mb"><i style="width:${pa ?? 0}%;margin-left:auto${aw ? ';background:' + colA : ''}"></i></span></div><div class="cl">${c[1]}</div><div class="cv ${bw ? 'win' : ''}"><span class="mb"><i style="width:${pb ?? 0}%${bw ? ';background:' + colB : ''}"></i></span><span class="num">${c[3](vb)}</span></div></div>`; }).join('')}
+      return `<div class="cmprow"><div class="cv l ${aw ? 'win' : ''}"><span class="num">${c[3](va)}</span><span class="mb"><i style="width:${pa ?? 0}%;margin-left:auto${aw ? ';background:' + colA : ''}"></i></span></div><div class="cl">${tipd(c[1])}</div><div class="cv ${bw ? 'win' : ''}"><span class="mb"><i style="width:${pb ?? 0}%${bw ? ';background:' + colB : ''}"></i></span><span class="num">${c[3](vb)}</span></div></div>`; }).join('')}
     <p class="note">Bars show each player's percentile among qualified ${esc(G2.name)}; the better value is bold. Adj. EPA/play corrects for the defenses each player faced.</p></section>` : ''}`;
   const go = () => { const ia = byLabel[$('#ca').value] || (A && A.id) || '', ib = byLabel[$('#cb').value] || (B2 && B2.id) || ''; location.hash = H('pc-' + ia + '-' + ib); };
   $('#ca').onchange = go; $('#cb').onchange = go;
@@ -513,7 +554,7 @@ function advPanel(t){
   <div class="controls"><div class="seg" role="group" aria-label="Opponent adjustment"><button data-aadj="1" class="${advAdj ? 'on' : ''}">Adjusted</button><button data-aadj="0" class="${!advAdj ? 'on' : ''}">Raw</button></div>
   <a class="more" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:0" href="#${H('stats')}">Stats leaderboard</a></div>
   <div class="scroll"><table class="advt"><thead><tr><th>${advAdj ? 'Opponent-adjusted' : 'Raw'}</th><th>Off.</th><th>Rank</th><th>Def.</th><th>Rank</th></tr></thead><tbody>
-  ${AGROUPS.map(g => `<tr class="grp"><td colspan="5">${esc(g)}</td></tr>` + ADEFS.filter(d => d.group === g).map(d => `<tr><td class="lab" title="${esc(d.desc)}">${esc(d.label)}</td>${cell(d, 'off')}${cell(d, 'def')}</tr>`).join('')).join('')}
+  ${AGROUPS.map(g => `<tr class="grp"><td colspan="5">${esc(g)}</td></tr>` + ADEFS.filter(d => d.group === g).map(d => `<tr><td class="lab"><span class="tip" tabindex="0" data-tip="${esc(d.desc)}">${esc(d.label)}</span></td>${cell(d, 'off')}${cell(d, 'def')}</tr>`).join('')).join('')}
   </tbody></table></div>
   <p class="note">Ranks are national, among FBS teams (1 = best). Defense values are what opponents managed against this defense, except havoc, which is what the defense created. Adjusted values remove the strength of the opponents faced, on the same scale as the raw stat. Garbage time removed. Hover a stat for its definition.</p></section>`;
 }
