@@ -357,22 +357,27 @@ function method(){
 
 const QS = [['clear','Is the difference between UNIQ Power and Résumé clear?',['Yes','Somewhat','No']],['use','Would you use an app like this during the season?',['Every week','Sometimes','Probably not']]];
 let fbState = {stars: 0}, DB = null, USER = null;
-const FORM_URL = '';  // optional outside feedback form (e.g. a Google Form link); shown as a button when set
+const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe4chsT4YOLnsiTDEyEuUX3UzxO-TCuI3eAi3JM7UdiN3mH-Q/viewform?usp=dialog';  // optional outside feedback form (e.g. a Google Form link); shown as a button when set
 async function initDb(){ try { DB = await claude.use('db'); USER = await claude.use('user'); } catch(e) { DB = null; } }
 function fbText(){ const v = id => (document.getElementById(id)?.value || '').trim(); return `UNIQ feedback\nOverall: ${fbState.stars || '-'} / 5\n${QS.map(q => q[1] + ' ' + v('q_' + q[0])).join('\n')}\nConfusing: ${v('q_conf')}\nMissing: ${v('q_miss')}\nOther ideas: ${v('q_other')}`; }
 async function feedback(){
+  // On the hosted site (no Claude runtime) answers can't be saved here, so an outside form, when set, is the main option.
+  const FORM_OK = !!FORM_URL && /^https:\/\//.test(FORM_URL), FORM_FIRST = FORM_OK && typeof claude === 'undefined';
   hero(`<div class="hero"><div><h1>Help shape UNIQ</h1><p>Two minutes, six questions. Every answer gets read.</p></div>${figs([['6', 'questions'], ['2 min', 'to answer'], ['v2.3', 'build']])}</div>`);
-  $('#main').innerHTML = `<section class="panel fb" style="max-width:680px"><h2>Your feedback</h2>
+  $('#main').innerHTML = `${FORM_FIRST ? `<section class="panel fb" style="max-width:680px;margin-bottom:26px"><h2>Share your feedback</h2>
+  <p>The feedback form takes about two minutes, and every answer goes straight to the UNIQ team.</p>
+  <a class="go" id="formbtn" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(FORM_URL)}" target="_blank" rel="noopener">Open the feedback form</a></section>` : ''}
+  <section class="panel fb" style="max-width:680px"><h2>${FORM_FIRST ? 'Or answer here' : 'Your feedback'}</h2>
   <label>Overall, how useful is UNIQ so far?</label><div class="stars" id="stars">${[1,2,3,4,5].map(n => `<button type="button" data-n="${n}" class="${fbState.stars===n?'on':''}">${n}</button>`).join('')}</div>
   ${QS.map(q => `<label for="q_${q[0]}">${q[1]}</label><select id="q_${q[0]}"><option value="">Choose one</option>${q[2].map(o => `<option>${o}</option>`).join('')}</select>`).join('')}
   <label for="q_conf">What was confusing or hard to find?</label><textarea id="q_conf"></textarea>
   <label for="q_miss">What stat, team or feature is missing?</label><textarea id="q_miss"></textarea>
   <label for="q_other">Anything else? Ideas, names, design?</label><textarea id="q_other"></textarea>
-  <button class="go" id="send" type="button">Send feedback</button> <span id="fbmsg" class="dim" style="margin-left:10px"></span>
+  <button class="${FORM_FIRST ? 'more' : 'go'}" id="send" type="button">${FORM_FIRST ? 'Get my answers to send' : 'Send feedback'}</button> <span id="fbmsg" class="dim" style="margin-left:10px"></span>
   <div id="fbcopy" hidden style="margin-top:14px"><label for="fbtext" style="margin-top:0">Your answers, ready to send</label><textarea id="fbtext" readonly style="min-height:150px"></textarea>
   <button class="more" id="copy2" type="button">Copy answers</button><p class="note">Paste them into a text or email to the person who sent you this link.</p></div>
-  ${FORM_URL && /^https:\/\//.test(FORM_URL) ? `<p style="margin-top:14px"><a class="more" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(FORM_URL)}" target="_blank" rel="noopener">Prefer a form? Open the feedback form</a></p>` : ''}
-  <p class="note">If you're signed in to Claude with access to add feedback, it's saved with your name and only the UNIQ team can read it. Otherwise your answers appear ready to copy and send. <a href="#" id="copyfb">Show my answers</a></p></section>
+  ${FORM_OK && !FORM_FIRST ? `<p style="margin-top:14px"><a class="more" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(FORM_URL)}" target="_blank" rel="noopener">Prefer a form? Open the feedback form</a></p>` : ''}
+  <p class="note">${FORM_FIRST ? `Answers here aren't saved on this site; they appear ready to copy into a text or email.` : `If you're signed in to Claude with access to add feedback, it's saved with your name and only the UNIQ team can read it. Otherwise your answers appear ready to copy and send.`} <a href="#" id="copyfb">Show my answers</a></p></section>
   <section class="panel" id="inbox" style="margin-top:26px" hidden><h2>Feedback received</h2><div id="list"></div></section>`;
   document.querySelectorAll('#stars button').forEach(b => b.onclick = () => { fbState.stars = +b.dataset.n; document.querySelectorAll('#stars button').forEach(x => x.classList.toggle('on', x === b)); });
   const showCopy = (why) => { const box = $('#fbcopy'), ta = $('#fbtext'); ta.value = fbText(); box.hidden = false; $('#fbmsg').textContent = why || ''; ta.focus(); ta.select(); };

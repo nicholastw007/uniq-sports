@@ -357,7 +357,7 @@ function method(){
 
 const QS = [['clear','Is the difference between UNIQ Power and Résumé clear?',['Yes','Somewhat','No']],['use','Would you use an app like this during the season?',['Every week','Sometimes','Probably not']]];
 let fbState = {stars: 0}, DB = null, USER = null;
-const FORM_URL = '';  // optional outside feedback form (e.g. a Google Form link); shown as a button when set
+const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe4chsT4YOLnsiTDEyEuUX3UzxO-TCuI3eAi3JM7UdiN3mH-Q/viewform?usp=dialog';  // optional outside feedback form (e.g. a Google Form link); shown as a button when set
 async function initDb(){ try { DB = await claude.use('db'); USER = await claude.use('user'); } catch(e) { DB = null; } }
 function fbText(){ const v = id => (document.getElementById(id)?.value || '').trim(); return `UNIQ feedback\nOverall: ${fbState.stars || '-'} / 5\n${QS.map(q => q[1] + ' ' + v('q_' + q[0])).join('\n')}\nConfusing: ${v('q_conf')}\nMissing: ${v('q_miss')}\nOther ideas: ${v('q_other')}`; }
 async function feedback(){
