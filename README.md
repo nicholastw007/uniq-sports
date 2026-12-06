@@ -15,6 +15,7 @@ conferences, and player stats/compare.
 - `build.py` → `add_market.py` → `qb_apply.py` → `tester_data.py`: current-season app data
 - `history_build.py`: past seasons → `site/seasons/<year>.json`
 - `pbu_build.py`: per-player pass breakups from play-by-play (PBUs, drive-stopping and red zone PBUs, EPA prevented, ball production per game, opponent-adjusted), 2026 on; earlier play-by-play rarely names the defender
+- `targets_build.py`: per-player receiving targets from play-by-play for WR/TE/RB (targets, catch rate, yards and EPA per target, red zone and 3rd-down targets), 2025 on; no drops, since the play text doesn't record them
 - `team_adv.py`: play-by-play team stats (explosives, red zone, down-and-distance, drives, havoc, success rate, line yards, stuff rate), raw and opponent-adjusted with national ranks, for every season; shown in each team page's Advanced section and the Stats leaderboard
 - `players_build.py` → `players_extra.py`: player data → `site/players/`
 - `patch_*.py`: one-off template patches (already applied)

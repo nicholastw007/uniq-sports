@@ -26,6 +26,7 @@ STEPS = [
     ("player stats", [PY, "players_build.py"]),
     ("player careers", [PY, "players_extra.py"]),
     ("pass breakups", [PY, "pbu_build.py"]),        # after players_build/players_extra, which rewrite players files
+    ("receiving targets", [PY, "targets_build.py"]),  # after players_build, which rewrites players files
     # add_market.py and tester_data.py derive site/ files and out/uniq_tester.json from out/uniq_cfb_2026.json,
     # which the steps after them keep changing (QB adjustment, conference records, polls, season history).
     # Re-running them publishes the final data; both give the same result when run twice.

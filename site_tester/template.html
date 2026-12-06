@@ -453,6 +453,12 @@ const TIPS = {
   'EPA prevented': "Expected points the offense lost on this player's pass breakups: expected points before the play minus after, summed over the season. Higher is better.",
   'Ball prod./g': "Ball production per game: pass breakups plus interceptions, divided by games played (games with a defensive stat in the box score).",
   'Adj. ball prod./g': "Ball production per game corrected for the offenses faced: offenses that throw a lot or take risks allow more breakups and interceptions, so facing them lowers it; facing careful or run-heavy offenses raises it.",
+  'Targets': "Passes thrown to this player: receptions plus incompletions where the play-by-play names him as the receiver (interceptions aren't counted). 2025 onward; about 5% of 2025 games leave the receiver off incompletions, so 2025 counts can run slightly low. Higher means more involvement.",
+  'Catch rate': "Receptions divided by targets. Higher is better. Drops aren't recorded in the play-by-play, so this can't separate drops from bad throws.",
+  'Yds/target': "Receiving yards divided by targets: rewards both catching the ball and gaining yards after. Higher is better.",
+  'EPA/target': "Expected points added per target, garbage time removed: how much each pass thrown to him helped the offense compared with an average play from the same down, distance and field spot. Above 0 is better than average.",
+  'RZ targets': "Targets with the ball at or inside the opponent's 20-yard line. Higher means more involvement near the goal line.",
+  '3rd-down targets': "Targets on 3rd down. Higher means the offense leans on him to move the chains.",
   'INT yds': "Yards returned after interceptions.",
   'FG made': "Field goals made.", 'FG att': "Field goals attempted.", 'FG %': "Field goals made divided by attempted.",
   'XP made': "Extra points made.", 'XP att': "Extra points attempted.",
@@ -616,6 +622,10 @@ GROUPS.TE.cols = GROUPS.WR.cols;
 const PBU_COLS = [['pbu', 'PBUs', p => val(p, 'pbu', 'n'), i0, 1], ['stop', 'Drive-stop PBUs', p => val(p, 'pbu', 'stop'), i0, 1], ['rzpbu', 'RZ PBUs', p => val(p, 'pbu', 'rz'), i0, 1],
   ['epap', 'EPA prevented', p => val(p, 'pbu', 'epa'), f1, 1], ['bp', 'Ball prod./g', p => val(p, 'pbu', 'bp'), f2, 1], ['bpa', 'Adj. ball prod./g', p => val(p, 'pbu', 'bpA'), f2, 1]];
 GROUPS.LB.cols.push(...PBU_COLS); GROUPS.DB.cols.push(...PBU_COLS);
+// Targets layer (play-by-play, 2025 on). TE shares the WR column list, so pushing to WR covers TE.
+const TGT_COLS = [['tgt', 'Targets', p => val(p, 'tgt', 'n'), i0, 1], ['ctr', 'Catch rate', p => val(p, 'tgt', 'ct'), pct3, 1], ['ypt', 'Yds/target', p => val(p, 'tgt', 'ypt'), f1, 1],
+  ['epat', 'EPA/target', p => val(p, 'tgt', 'epa'), f3, 1], ['rzt', 'RZ targets', p => val(p, 'tgt', 'rz'), i0, 1], ['d3t', '3rd-down targets', p => val(p, 'tgt', 'd3'), i0, 1]];
+GROUPS.WR.cols.push(...TGT_COLS); GROUPS.RB.cols.push(...TGT_COLS);
 const qualifies = (p, y) => { const g = GROUPS[p.g]; const q = g.q; return (val(p, q[0], q[1]) || 0) >= q[2] * (y === 2020 ? 0.6 : 1); };
 let pState = {g: 'QB', sort: null, q: '', n: 50, conf: 'All'};
 function ranked(ps, g, colKey){
@@ -684,6 +694,7 @@ async function player(id){
     ${[['pass', 'Passing', ['COMPLETIONS', 'ATT', 'YDS', 'TD', 'INT', 'YPA']], ['rush', 'Rushing', ['CAR', 'YDS', 'YPC', 'TD', 'LONG']], ['rec', 'Receiving', ['REC', 'YDS', 'YPR', 'TD', 'LONG']], ['def', 'Defense', ['TOT', 'SOLO', 'TFL', 'SACKS', 'QB HUR', 'PD', 'TD']], ['int', 'Interceptions', ['INT', 'YDS', 'TD']], ['kick', 'Kicking', ['FGM', 'FGA', 'LONG', 'XPM', 'XPA', 'PTS']]]
       .filter(([k]) => p.s[k]).map(([k, label, keys]) => `<tr><td><b>${label}</b></td><td style="text-align:left;white-space:normal">${keys.filter(x => p.s[k][x] != null).map(x => `${tipd(LBL[x] || x)} ${esc(p.s[k][x])}`).join(' · ')}</td></tr>`).join('')}
     ${p.s.epa ? `<tr><td><b>${tipd('EPA')}</b></td><td style="text-align:left;white-space:normal">${p.s.epa.allN || 0} plays · ${sg1(p.s.epa.allT)} total · ${f3(p.s.epa.all)} per play${p.s.epa.pass != null ? ' · pass ' + f3(p.s.epa.pass) : ''}${p.s.epa.rush != null ? ' · rush ' + f3(p.s.epa.rush) : ''}</td></tr>` : ''}
+    ${p.s.tgt && ['WR', 'TE', 'RB'].includes(p.g) ? `<tr><td><b>${tipd('Targets')}</b></td><td style="text-align:left;white-space:normal">${p.s.tgt.n} targets · ${tipd('Catch rate', 'catch rate')} ${pct3(p.s.tgt.ct)} · ${tipd('Yds/target', 'yards/target')} ${f1(p.s.tgt.ypt)} · ${tipd('EPA/target')} ${f3(p.s.tgt.epa)} · ${tipd('RZ targets', 'red zone')} ${p.s.tgt.rz} · ${tipd('3rd-down targets', '3rd down')} ${p.s.tgt.d3}</td></tr>` : ''}
     ${p.s.pbu && ['DB', 'LB'].includes(p.g) ? `<tr><td><b>Pass breakups</b></td><td style="text-align:left;white-space:normal">${tipd('PBUs')} ${p.s.pbu.n} · ${tipd('Drive-stop PBUs', 'drive-stopping')} ${p.s.pbu.stop} · ${tipd('RZ PBUs', 'red zone')} ${p.s.pbu.rz} · ${tipd('EPA prevented')} ${f1(p.s.pbu.epa)} · ${tipd('Ball prod./g', 'ball production')} ${f2(p.s.pbu.bp)} per game (${tipd('Adj. ball prod./g', 'adjusted')} ${f2(p.s.pbu.bpA)}) · ${p.s.pbu.gp} games</td></tr>` : ''}
     ${p.s.use ? `<tr><td><b>${tipd('Usage')}</b></td><td style="text-align:left;white-space:normal">${pct3(p.s.use.overall)} of team plays${p.s.use.pass != null ? ' · ' + pct3(p.s.use.pass) + ' of passes' : ''}${p.s.use.rush != null ? ' · ' + pct3(p.s.use.rush) + ' of runs' : ''}</td></tr>` : ''}
     </tbody></table></div><p class="note"><a href="#${H('pc-' + p.id + '-')}"><b>Compare with another ${esc(g.name.replace(/s$/, ''))}</b></a> · <a href="#${H(slug(p.team))}">${esc(p.team)} team page</a> · <a href="#${H('players')}">All ${g.name}</a></p></section></div>
