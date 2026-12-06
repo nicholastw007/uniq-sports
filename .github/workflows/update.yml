@@ -6,7 +6,7 @@ name: Update site data
 on:
   schedule:
     - cron: "0 14 * * 0"       # Sunday 10am EDT
-    - cron: "0 15 * * 0"       # Sunday 10am EST
+    - cron: "0 15 * * 0"        # Sunday 10am EST
     - cron: "0 15 13-31 12 *"  # daily 10am EST, Dec 13-31
     - cron: "0 15 1-20 1 *"    # daily 10am EST, Jan 1-20
   workflow_dispatch: {}
