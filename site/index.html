@@ -162,7 +162,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <header class="top">
   <div class="wrap pad bar">
     <a class="logo" href="#rankings">UNIQ<b>.</b></a>
-    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#players" data-v="players">Players</a><a href="#stats" data-v="stats">Stats</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#playoff" data-v="playoff" hidden>Playoff</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a></nav>
+    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#power" data-v="power">Power Ratings</a><a href="#players" data-v="players">Players</a><a href="#stats" data-v="stats">Stats</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#playoff" data-v="playoff" hidden>Playoff</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a></nav>
     <select id="season" aria-label="Season" class="seasonsel"></select><div class="search"><input id="q" type="search" placeholder="Find a team or player" autocomplete="off" aria-label="Find a team or player"><div class="sugg" id="sugg" hidden></div></div>
   </div>
   <div id="hero" class="wrap pad"></div>
@@ -207,7 +207,50 @@ function figs(list){ return `<div class="figs">${list.map(f => `<div class="fig1
 
 const SORTS = {power:['UNIQ Power', t => t.powerRk], resume:['Résumé', t => t.resumeRk], off:['Offense', t => state.adj ? t.offRk : t.offRawRk], def:['Defense', t => state.adj ? t.defRk : t.defRawRk], sos:['Schedule', t => t.sosRk]};
 
+// Rankings (landing page): the real Top 25. The CFP committee's rankings once they're out that season, the AP Top 25 before.
+const POLLS = [['cfp', 'CFP rankings', 'CFP committee rankings'], ['ap', 'AP Top 25', 'AP Top 25'], ['coaches', 'Coaches Poll', 'Coaches Poll']];
+let pollSel = null;
+const TOP25_TIPS = {
+  'UNIQ #': "This team's rank in the UNIQ Power Ratings.",
+  'Diff': "Poll rank minus UNIQ rank. A plus means UNIQ rates the team higher than the poll does; a minus means lower.",
+  'Poll #': "The team's rank in the selected poll.",
+  'ranked teams': "Teams in this poll's Top 25.",
+  'UNIQ agrees on': "Teams in this poll's Top 25 that are also in UNIQ's top 25."
+};
 function rankings(){
+  Object.assign(TIPS, TOP25_TIPS);
+  const avail = POLLS.filter(([k]) => T.some(t => t[k + 'Rk']));
+  if (!avail.length) { hero(`<div class="hero"><div><h1>No Top 25 for ${SEASON} yet</h1><p>Polls appear here once the season's first poll is out.</p></div></div>`); $('#main').innerHTML = `<p class="note">See the <a href="#${H('power')}">UNIQ Power Ratings</a> in the meantime.</p>`; return; }
+  const def = avail.find(p => p[0] === 'cfp') || avail.find(p => p[0] === 'ap') || avail[0];
+  if (!pollSel || !avail.some(p => p[0] === pollSel)) pollSel = def[0];
+  const P = POLLS.find(p => p[0] === pollSel), key = P[0] + 'Rk';
+  const list = T.filter(t => t[key]).sort((a, b) => a[key] - b[key]);
+  const top = list[0], wk = (M.pollWeek || {})[SEASON];
+  const agree = list.filter(t => t.powerRk <= 25).length;
+  const big = list.slice().sort((a, b) => Math.abs(b[key] - b.powerRk) - Math.abs(a[key] - a.powerRk))[0];
+  const when = SEASON === CUR ? (wk ? `Week ${wk} rankings` : 'Latest rankings') : `Final regular-season rankings${wk ? ', Week ' + wk : ''}`;
+  const rule = def[0] === 'cfp' ? 'The CFP committee’s rankings lead once they’re released; before that, this page shows the AP Top 25.' : 'This page shows the AP Top 25 until the CFP committee releases its first rankings.';
+  hero(`<div class="hero"><div><h1>${esc(top.team)} ${SEASON === CUR ? 'is' : 'finished the regular season'} No. 1 in the ${esc(P[2])}</h1><p>${when}. ${rule} Each team is shown next to where the UNIQ Power Ratings put it.</p></div>
+    ${figs([[list.length, 'ranked teams'], [agree + ' of ' + list.length, 'UNIQ agrees on'], [`<span style="font-size:${big.team.length > 8 ? '0.7em' : '1em'}">${esc(big.team)}</span>`, (big[key] - big.powerRk > 0 ? 'UNIQ rates higher' : 'UNIQ rates lower') + ` (${ord(big[key])} vs ${ord(big.powerRk)})`]])}</div>`);
+  const mx = 35;
+  $('#main').innerHTML = `
+  <div class="controls"><div class="seg" role="group" aria-label="Poll">${avail.map(p => `<button data-poll="${p[0]}" class="${p[0] === pollSel ? 'on' : ''}">${p[1]}</button>`).join('')}</div>
+    <a class="more" style="margin:0" href="#${H('power')}">See all ${T.length} teams in UNIQ Power Ratings</a></div>
+  <p class="legend"><span><i class="sw" style="background:var(--off)"></i>Offense points</span><span><i class="sw" style="background:var(--def)"></i>Defense points</span><span>Bar = UNIQ Power vs average FBS team (0)</span></p>
+  <div class="board" role="list">
+    <div class="row head"><span class="num">#</span><span>Team</span><span class="num hm">Rec</span><span>UNIQ Power</span><span class="num">Pwr</span><span class="num">UNIQ #</span><span class="num">Diff</span></div>
+    ${list.map(t => {
+      const o = t.off, d = t.def, wo = Math.abs(o) / mx * 50, wd = Math.abs(d) / mx * 50;
+      const lo = o >= 0 ? 50 : 50 + o / mx * 50, ld = d >= 0 ? 50 + Math.max(0, o) / mx * 50 : 50 + (Math.min(0, o) + d) / mx * 50;
+      const df = t[key] - t.powerRk, dtxt = df > 0 ? '+' + df : df < 0 ? '−' + (-df) : '0';
+      return `<a class="row" role="listitem" href="#${H(slug(t.team))}"><span class="rk">${t[key]}</span><span class="tm">${chip(t)}<span><div class="tn">${esc(t.team)}</div><div class="tc">${esc(t.conf)}</div></span></span><span class="num hm">${t.w}-${t.l}</span><span class="pbar" title="Offense ${sgn(o)}, defense ${sgn(d)}"><i class="z"></i><i class="s" style="left:${lo}%;width:${wo}%;background:var(--off)"></i><i class="s" style="left:${ld}%;width:${wd}%;background:var(--def)"></i></span><span class="num pv">${sgn(t.power)}</span><span class="num">${t.powerRk}</span><span class="num" style="color:${df > 0 ? 'var(--good,#1a7f37)' : df < 0 ? 'var(--bad,#b42318)' : 'inherit'}">${dtxt}</span></a>`;
+    }).join('')}
+  </div>
+  <p class="note">${esc(P[2])}, ${when.toLowerCase()}. UNIQ # = rank in the UNIQ Power Ratings; Diff = poll rank minus UNIQ rank (plus means UNIQ rates the team higher). Polls rank what teams have done and how voters see them; UNIQ Power predicts how teams would play on a neutral field.</p>`;
+  document.querySelectorAll('[data-poll]').forEach(b => b.onclick = () => { pollSel = b.dataset.poll; rankings(); });
+}
+
+function power(){
   const top = T.find(t => t.powerRk === 1), res1 = T.find(t => t.resumeRk === 1);
   if (SEASON !== CUR) { const nch = Object.keys(SM().champs || {}).length; hero(`<div class="hero"><div><h1>${esc(top.team)} finished No. 1 in the ${SEASON} UNIQ Power Rating</h1><p>Final ratings after Week ${SM().throughWeek || ''}, rebuilt with today's model. ${esc(res1.team)} (${res1.w}-${res1.l}) had the best résumé.</p></div>${figs([[sgn(top.power), esc(top.team) + ', No. 1 power'], [`${res1.w}-${res1.l}`, esc(res1.team) + ', best résumé'], [String(nch), 'conference champions']])}</div>`); } else
   hero(`<div class="hero"><div><h1>${esc(top.team)} is No. 1 in the UNIQ Power Rating through Week ${M.throughWeek}</h1><p>A ${top.power.toFixed(1)}-point edge on an average FBS team, neutral field. ${esc(res1.team)} (${res1.w}-${res1.l}) has the best résumé. Power predicts the next game, résumé measures what's been earned.</p></div>${figs([[sgn(top.power), esc(top.team) + ', No. 1 power'], [M.multi.all.winner_pct + '%', 'winners picked, 2020–25 test'], [M.multi.all.mae.toFixed(1), 'avg. points off, same test']])}</div>`);
@@ -234,10 +277,10 @@ function rankings(){
   </div>
   ${list.length > state.n ? `<button class="more" id="more">Show all ${list.length} teams</button>` : ''}
   <p class="note">Pwr = UNIQ Power Rating in points. Rés. = résumé rank (wins vs what a No. 25 team would expect against the same schedule). Proj. = projected final résumé rank after championship week, median of 10,000 simulations. Off/def sorts use ${state.adj ? 'opponent-adjusted points per game' : 'raw EPA per play'}.</p>`;
-  document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort = b.dataset.sort; rankings(); });
-  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { state.adj = b.dataset.adj === '1'; rankings(); });
-  $('#conf').onchange = e => { state.conf = e.target.value; state.n = 25; rankings(); };
-  const m = $('#more'); if (m) m.onclick = () => { state.n = 999; rankings(); };
+  document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort = b.dataset.sort; power(); });
+  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { state.adj = b.dataset.adj === '1'; power(); });
+  $('#conf').onchange = e => { state.conf = e.target.value; state.n = 25; power(); };
+  const m = $('#more'); if (m) m.onclick = () => { state.n = 999; power(); };
 }
 
 function histChart(el, t){
@@ -967,7 +1010,7 @@ async function route(){
   document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.v === h); const v = a.dataset.v; a.setAttribute('href', '#' + (['matchups', 'method', 'feedback'].includes(v) ? v : H(v))); });
   document.querySelector('.logo').setAttribute('href', '#' + H('rankings')); poNav(); poBanner();
   if (h !== 'playoff') { poSel = null; poRound = null; }
-  if (h === 'matchups') matchups(); else if (h === 'playoff') playoff(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'stats') stats(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
+  if (h === 'power') power(); else if (h === 'matchups') matchups(); else if (h === 'playoff') playoff(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'stats') stats(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
   else { const t = T.find(x => slug(x.team) === h); if (t) team(t); else rankings(); }
   window.scrollTo(0, 0);
 }
