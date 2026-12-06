@@ -370,16 +370,91 @@ const tipd = (label, shown) => { const t = TIPS[label]; const s = esc(shown == n
 // One floating explainer for every [data-tip]: hover on a computer, tap on a phone, focus with a keyboard.
 const TIPBOX = (() => { const d = document.createElement('div'); d.id = 'tipbox'; d.setAttribute('role', 'tooltip'); document.body.appendChild(d); return d; })();
 let tipCur = null, tipHover = false;
-function tipShow(el, hover){ TIPBOX.textContent = el.dataset.tip; TIPBOX.style.display = 'block'; const r = el.getBoundingClientRect(), w = TIPBOX.offsetWidth, h = TIPBOX.offsetHeight;
+function tipShow(el, hover){ TIPBOX.textContent = el.dataset.tip || el.dataset.tiph; TIPBOX.style.display = 'block'; const r = el.getBoundingClientRect(), w = TIPBOX.offsetWidth, h = TIPBOX.offsetHeight;
   let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
   TIPBOX.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; TIPBOX.style.top = y + 'px'; tipCur = el; tipHover = hover; }
 function tipHide(){ TIPBOX.style.display = 'none'; tipCur = null; }
-document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el) tipShow(el, true); else if (tipCur && tipHover) tipHide(); });
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip],[data-tiph]'); if (el) tipShow(el, true); else if (tipCur && tipHover) tipHide(); });
 document.addEventListener('click', e => { const el = e.target.closest('[data-tip]'); if (!el) { tipHide(); return; } if (tipCur === el && !tipHover) tipHide(); else tipShow(el, false); });
 document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) tipShow(el, false); });
 document.addEventListener('focusout', e => { if (tipCur && e.target === tipCur) tipHide(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tipHide(); });
 addEventListener('scroll', tipHide, {passive: true}); addEventListener('hashchange', tipHide);
+Object.assign(TIPS, {
+  'Pwr': "UNIQ Power Rating: how many points better than an average FBS team this team is, on a neutral field.",
+  'UNIQ Power': "UNIQ Power Rating: how many points better than an average FBS team this team is, on a neutral field. Built from opponent-adjusted play efficiency and scoring margin.",
+  'UNIQ': "UNIQ Power Rating: points better than an average FBS team, on a neutral field.",
+  'Rés.': "Résumé rank: what a team has earned, not how good it is. Wins minus the wins a No. 25-caliber team would expect against the same schedule.",
+  'Résumé': "Résumé rank: what a team has earned, not how good it is. Wins minus the wins a No. 25-caliber team would expect against the same schedule.",
+  'Résumé rank': "What a team has earned, not how good it is: wins minus the wins a No. 25-caliber team would expect against the same schedule.",
+  'Proj.': "Projected final résumé rank after championship week: the middle result of 10,000 simulations of the remaining games.",
+  'Champ': "Conference champion that season.",
+  'Rec': "Record: wins and losses.", 'Record': "Record: wins and losses.", 'Overall': "Overall record: wins and losses.",
+  'Conf': "Conference record: wins and losses in conference games.", 'Conference record': "Wins and losses in conference games.",
+  'Rank': "National rank among FBS teams; 1 is best.",
+  'Schedule rank': "Strength of schedule rank; 1 is the hardest schedule.", 'Schedule': "Strength of schedule rank; 1 is the hardest schedule.",
+  'Offense pts': "Opponent-adjusted offense: points per game better than an average FBS offense. Higher is better.",
+  'Defense pts': "Opponent-adjusted defense: points per game better than an average FBS defense. Higher is better.",
+  'Off.': "The team's offense on this stat.", 'Def.': "The team's defense on this stat: what it allowed.",
+  'Opponent-adjusted': "Values corrected for the strength of the opponents faced.", 'Raw': "Values as played, not adjusted for opponents.",
+  'Opp. UNIQ': "The opponent's UNIQ Power Rating.",
+  'Off. EPA': "Offensive expected points added per play in this game. Above 0 beats an average offense.",
+  'Def. EPA': "Expected points added per play allowed by the defense in this game. Below 0 is better than an average defense.",
+  'Line': "Predicted winner and margin. UNIQ = our model; Vegas = the sportsbook line.",
+  'Win chance': "Chance each team wins. UNIQ = our model; Vegas = the chance implied by the betting odds, with the sportsbook's cut removed.",
+  'Total': "Total points expected in the game. Vegas only; UNIQ doesn't predict totals yet.",
+  'pts home field': "Points added to the home team in UNIQ's lines for playing at home.",
+  'pts typical miss': "How far off a line usually is: about two-thirds of real margins land within this many points of the UNIQ line.",
+  'games left': "Upcoming games with a UNIQ line and win chance.",
+  'avg. points off, same test': "Average miss on the final margin, in points, testing each week with only data available before it.",
+  'winners picked, 2020–25 test': "Share of games where UNIQ's favorite won, testing each week with only data available before it.",
+  'Offense pts/game': "Points scored per game.", 'Defense pts/game': "Points allowed per game.",
+  'Yards per game': "Total offensive yards per game.", 'Yards allowed per game': "Total yards allowed per game.",
+  'Turnover margin': "Takeaways minus giveaways.", 'Penalty yards per game': "Yards lost to penalties per game.",
+  '3rd-down conversion': "Share of 3rd downs turned into a 1st down or touchdown.",
+  'Opp. 3rd-down conversion': "Share of opponents' 3rd downs they converted. Lower is better.",
+  'Tackles for loss': "Tackles behind the line of scrimmage, sacks included.",
+  'Efficiency': "How consistently plays succeed and how many points they add.", 'Explosiveness': "Big plays: how often they happen and how big they are.",
+  'Downs': "Converting, or stopping, 3rd and 4th downs.", 'Red zone': "Finishing drives inside the opponent's 20-yard line.",
+  'Drives': "Scoring and field position per possession.", 'Havoc': "Disruptive defensive plays: tackles for loss, forced fumbles, interceptions and passes defended.",
+  'Games': "Number of games tested.", 'Count': "Number of games in this group.",
+  'UNIQ winners': "Share of games where UNIQ's favorite won.", 'Elo winners': "Share of games where the Elo favorite won. Elo is CollegeFootballData's rating, used as a benchmark.",
+  'UNIQ Brier': "Brier score: accuracy of UNIQ's win chances. 0 is perfect, 0.25 is a coin flip; lower is better.",
+  'Elo Brier': "Brier score for the Elo benchmark. 0 is perfect, 0.25 is a coin flip; lower is better.",
+  'UNIQ pts off': "UNIQ's average miss on the final margin, in points.", 'Market pts off': "Vegas closing line's average miss on the final margin, in points.",
+  'Gap': "UNIQ's average miss minus Vegas's. Smaller is closer to Vegas."
+});
+// Labels whose wording changes with the data ("UNIQ Power, 2nd", "Projected (1–5)"): matched by pattern.
+const TIP_RULES = [
+  [/^UNIQ Power, /, 'UNIQ Power'], [/^Projected \(/, "Projected final résumé rank: the middle result of 10,000 simulations of the remaining games; the range in brackets covers the likely outcomes."],
+  [/^Schedule \(opp\. avg/, "Strength of schedule rank (1 = hardest), with the average UNIQ Power of opponents faced."],
+  [/^Offense pts\/game/, 'Offense pts/game'], [/^Defense pts\/game/, 'Defense pts/game'],
+  [/^qualified /, "Players who meet the minimum to be ranked at this position, e.g. 120 pass attempts for quarterbacks."],
+  [/ average$/, "Average UNIQ Power Rating of the conference's teams."],
+  [/, No\. 1 power$/, 'UNIQ Power'], [/, best résumé$/, 'Résumé rank'],
+  [/^play efficiency$/, "Share of the rating from opponent-adjusted play efficiency (expected points per play)."],
+  [/^scoring margin$/, "Share of the rating from opponent-adjusted scoring margin, with blowouts capped."],
+  [/^preseason rating, by/, "How much the preseason rating still counts by this point; it fades as games are played."]
+];
+const TIP_SKIP = new Set(['#', 'Team', 'Player', 'Opponent', 'Season', 'Wk', 'Result', 'Stat', 'Definition', 'Player 1', 'Player 2']);
+function tipFor(text){ if (TIP_SKIP.has(text)) return null; if (TIPS[text]) return TIPS[text];
+  if (typeof ADEFS !== 'undefined') { const d = ADEFS.find(x => x.label === text); if (d && d.desc) return d.desc; }
+  for (const [re, v] of TIP_RULES) if (re.test(text)) return TIPS[v] || v; return null; }
+// Every stat label on every page gets an explainer automatically, including pages added later:
+// headers, labels and figure captions are matched against TIPS; native title text is moved into the same explainer.
+const TIP_SEL = 'th, .row.head span, div.l, .lab, .k, .cl, .prow > span:first-child, .grp td, .stab th, .advt td:first-child';
+function annotate(root){
+  root.querySelectorAll('[title]').forEach(el => { if (el.id === 'tipbox' || el.closest('#tipbox')) return; const t = el.getAttribute('title'); if (!t) return;
+    el.removeAttribute('title'); if (!el.dataset.tip && !el.dataset.tiph) { if (el.matches('button, a, select, input')) el.dataset.tiph = t; else { el.dataset.tip = t; el.classList.add('tip'); } } });
+  root.querySelectorAll(TIP_SEL).forEach(el => {
+    if (el.dataset.tip || el.dataset.tiph || el.querySelector('[data-tip],[data-tiph]') || el.closest('[data-tip],[data-tiph]')) return;
+    const t = tipFor((el.innerText || '').trim().replace(/\s+/g, ' ')); if (!t) return;
+    const btn = el.querySelector('button, a');
+    if (btn) btn.dataset.tiph = t; else if (el.matches('button, a')) el.dataset.tiph = t; else { el.dataset.tip = t; el.classList.add('tip'); el.tabIndex = 0; } });
+}
+let tipQueued = false;
+new MutationObserver(() => { if (tipQueued) return; tipQueued = true; requestAnimationFrame(() => { tipQueued = false; annotate(document.body); }); })
+  .observe(document.body, {childList: true, subtree: true});
 async function usePlayers(y){
   if (!PSTORE[y]) { const r = await fetch('players/' + y + '.json'); PSTORE[y] = await r.json(); }
   return PSTORE[y];
