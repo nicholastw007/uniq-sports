@@ -186,6 +186,23 @@ def simulate(fmt, seeds, slots, power, hfa, sd, upto_round, rng):
     return wins / SIMS
 
 
+def team_stats(v):
+    """Card stats: [offense value, offense rank, defense value, defense rank] (opponent-adjusted where the site has it)."""
+    m, a, se = v.get("metrics") or {}, v.get("adv") or {}, v.get("season") or {}
+    out = {}
+    for k in ("ppa", "rush", "pass"):
+        if k in m:
+            out[k] = [m[k]["offAdj"], m[k]["offAdjRk"], m[k]["defAdj"], m[k]["defAdjRk"]]
+    for k in ("sr", "xrun", "xpass", "rzTD", "havoc"):
+        if a.get(k):
+            out[k] = [a[k][1], a[k][5], a[k][3], a[k][7]]
+    if se.get("third") is not None:                               # season totals exist for the current season only
+        out["third"] = [round(se["third"] / 100, 4), None, round(se["thirdOpp"] / 100, 4), None]
+    if se.get("toMargin") is not None:
+        out["to"] = se["toMargin"]
+    return out
+
+
 def season(y):
     s = B.S[y]
     fmt, rule_name, rule = season_format(y)
@@ -259,7 +276,8 @@ def season(y):
         out_slots.append({"id": sl["id"], "round": sl["round"], "site": sl["site"],
                           "a": sl["a"], "b": sl["b"], "seedA": seed_of.get(sl["a"]), "seedB": seed_of.get(sl["b"]),
                           "from": sl["from"], "gameId": g["id"] if g else None,
-                          "date": (g.get("startDate") or "")[:10] if g else None, "venue": g.get("venue") if g else None,
+                          "date": (g.get("startDate") or "")[:10] if g else None, "start": g.get("startDate") if g else None,
+                          "venue": g.get("venue") if g else None,
                           "notes": g.get("notes") if g else None, "result": sl["result"], "card": c})
     dates = sorted(x["date"] for x in out_slots if x["date"])
     left = len(seeds) - sum(1 for sl in slots.values() if sl["result"])
@@ -269,7 +287,8 @@ def season(y):
     elif status == "bracket":
         headline = f"Bracket set: {fav['team']} is UNIQ's favorite at {round(100 * fav['title'])}%"
     else:
-        headline = f"{rounds[done_rounds]}: {left} teams left"
+        name = rounds[done_rounds] + ("s" if rounds[done_rounds].endswith("final") else "")    # Quarterfinals, Semifinals
+        headline = f"{name}: {left} teams left"
     tinfo = {}
     for t in seeds:
         v = by[t]
@@ -277,11 +296,11 @@ def season(y):
                     "abbr": v.get("abbr"), "color": v.get("color"), "alt": v.get("alt"),
                     "power": v["power"], "powerRk": v.get("powerRk"), "off": v.get("off"), "offRk": v.get("offRk"),
                     "def": v.get("def"), "defRk": v.get("defRk"), "sos": v.get("sos"), "sosRk": v.get("sosRk"),
-                    "w": v.get("w"), "l": v.get("l")}
+                    "w": v.get("w"), "l": v.get("l"), "stats": team_stats(v)}
     return {**base, "status": status, "seedsSource": label, "verified": bool(games),
             "seeds": seeds, "teams": tinfo, "slots": out_slots, "champion": champion, "headline": headline,
             "firstGame": dates[0] if dates else None, "finalGame": ((final["game"] or {}).get("startDate") or "")[:10] or None,
-            "stages": [lbl for lbl, _ in stages],
+            "stages": [lbl for lbl, _ in stages], "currentRound": rounds[done_rounds] if done_rounds < len(rounds) else None,
             "odds": {"rounds": rounds, "sims": SIMS, "teams": odds}}
 
 
@@ -292,7 +311,7 @@ def is_live(data, today):
 
 def main():
     os.makedirs("site/playoff", exist_ok=True)
-    failed, summary = [], None
+    failed, summary, history = [], None, []
     for y in range(FIRST, CUR + 1):
         try:
             data = season(y)
@@ -306,10 +325,14 @@ def main():
             print(f"{y}: {data['status']}, {data['format']}, seeds from {data['seedsSource']}, "
                   f"{'checked against real games' if data['verified'] else 'not yet checkable (no playoff games in the data)'}; "
                   f"champion {data['champion'] or '-'}; {data['headline']}")
+        if data["status"] != "hidden":
+            history.append(y)
         if y == CUR:
-            summary = {k: data.get(k) for k in ("season", "status", "showUntil", "headline", "firstGame", "finalGame", "champion")}
+            summary = {k: data.get(k) for k in ("season", "status", "showUntil", "headline", "firstGame", "finalGame", "champion", "currentRound")}
+            summary["schedule"] = [{"start": x["start"], "away": (x["card"] or {}).get("away"), "home": (x["card"] or {}).get("home"),
+                                    "round": data["rounds"][x["round"]]} for x in data.get("slots", []) if x.get("start")]
     d = json.load(open("out/uniq_cfb_2026.json"))
-    d["meta"]["playoff"] = summary
+    d["meta"]["playoff"] = {**(summary or {}), "history": history}
     json.dump(d, open("out/uniq_cfb_2026.json", "w"), separators=(",", ":"))
     if failed:
         sys.exit("playoff_build: " + " || ".join(failed))
