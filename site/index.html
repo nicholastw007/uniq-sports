@@ -345,6 +345,7 @@ const TIPS = {
   'Pass yds': "Passing yards.", 'Rush yds': "Rushing yards.", 'Rec yds': "Receiving yards.", 'Yds': "Yards.",
   'TD': "Touchdowns.", 'Rush TD': "Rushing touchdowns.", 'Rec TD': "Receiving touchdowns.",
   'INT': "Interceptions: thrown, for passers; made, for defenders.",
+  'Comp/Att': "Completions / pass attempts for the season. Sorting ranks by completions.",
   'Comp %': "Completion percentage: completed passes divided by pass attempts.",
   'Comp': "Completed passes.", 'Att': "Pass attempts.",
   'Yds/att': "Passing yards per pass attempt.", 'Yds/carry': "Rushing yards per carry.", 'Yds/catch': "Receiving yards per catch.",
@@ -467,9 +468,12 @@ const f3 = v => v == null ? '–' : (+v).toFixed(3);
 const i0 = v => v == null ? '–' : String(Math.round(v));
 const sg1 = v => v == null ? '–' : sgn(+v);
 const val = (p, a, b) => ((p.s || {})[a] || {})[b];
+// Completions/attempts: a number (completions, so it sorts and ranks) that also carries attempts for display.
+const compAtt = p => { const c = val(p, 'pass', 'COMPLETIONS'), a = val(p, 'pass', 'ATT'); if (c == null || a == null) return null; const n = new Number(c); n.att = a; return n; };
+const fCA = v => v == null ? '–' : `${+v}/${v.att}`;
 const GROUPS = {
   QB: {name: 'quarterbacks', q: ['pass', 'ATT', 120], sort: 'epaT', cols: [
-    ['epaT', 'EPA added', p => val(p, 'epa', 'allT'), sg1, 1], ['epa', 'EPA/play', p => val(p, 'epa', 'all'), f3, 1], ['adj', 'Adj. EPA/play', p => val(p, 'epa', 'adj'), f3, 1], ['yds', 'Pass yds', p => val(p, 'pass', 'YDS'), i0, 1],
+    ['epaT', 'EPA added', p => val(p, 'epa', 'allT'), sg1, 1], ['epa', 'EPA/play', p => val(p, 'epa', 'all'), f3, 1], ['adj', 'Adj. EPA/play', p => val(p, 'epa', 'adj'), f3, 1], ['ca', 'Comp/Att', compAtt, fCA, 1], ['yds', 'Pass yds', p => val(p, 'pass', 'YDS'), i0, 1],
     ['td', 'TD', p => val(p, 'pass', 'TD'), i0, 1], ['int', 'INT', p => val(p, 'pass', 'INT'), i0, 0], ['pct', 'Comp %', p => val(p, 'pass', 'PCT'), pct3, 1],
     ['ypa', 'Yds/att', p => val(p, 'pass', 'YPA'), f1, 1], ['ryds', 'Rush yds', p => val(p, 'rush', 'YDS'), i0, 1]]},
   RB: {name: 'running backs', q: ['rush', 'CAR', 70], sort: 'epaT', cols: [
@@ -557,7 +561,7 @@ async function player(id){
     const better = pool.filter(x => col[4] ? x > v : x < v).length; const pct = Math.round(100 * (1 - better / pool.length));
     const cpool = cpeers.map(col[2]).filter(x => x != null); const crank = cpool.filter(x => col[4] ? x > v : x < v).length + 1;
     return {col, v, rank: better + 1, n: pool.length, crank, cn: cpool.length, pct: Math.max(0, Math.min(100, pct))}; }).filter(Boolean);
-  const big = pr.slice(0, 4);
+  const big = pr.filter(b => b.col[0] !== 'ca').slice(0, 4);
   hero(`<div class="thead" style="background:${bg};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(p.name)}</div><div class="sub">${esc(p.pos)} · <a href="#${H(slug(p.team))}" style="color:inherit">${esc(p.team)}</a> · ${SEASON}</div>
     <div class="big3">${big.map(b => `<div class="fig1"><div class="n">${b.col[3](b.v)}</div><div class="l">${tipd(b.col[1])}${q ? ', ' + ord(b.rank) + ' of ' + b.n : ''}${q && pconf && b.cn > 1 ? `<br>${ord(b.crank)} of ${b.cn} in ${esc(pconf)}` : ''}</div></div>`).join('')}</div></div>`);
   $('#main').innerHTML = `<div class="grid2" style="margin-top:0"><section class="panel"><h2>Compared with FBS ${g.name}</h2>
