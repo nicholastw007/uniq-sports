@@ -5,7 +5,8 @@ Earlier seasons' play-by-play rarely names the defender on a breakup (2024: 4% o
 
 Inputs: hist/plays/{Y}w*.json.gz, hist/defbox/{Y}w*.json.gz (defensive box scores), site/players/{Y}.json
 Adds p["s"]["pbu"] to every player in site/players/{Y}.json who appears in a defensive box score:
-  n     pass breakups: incompletions whose play text says "broken up by" this player
+  n     pass breakups: incompletions whose play text says "broken up by" this player (including plays logged as
+        "Penalty" where the penalty was declined, so the incompletion stands; "NO PLAY" penalties don't count)
   stop  drive-stopping PBUs: on 3rd/4th down, and the offense ran no further play on that drive
   rz    red zone PBUs: snapped at or inside the opponent's 20
   epa   EPA prevented: expected points before the play minus after (minus the play's EPA), summed
@@ -24,8 +25,20 @@ SCRIMMAGE = {"Rush", "Rushing Touchdown", "Pass Reception", "Pass Incompletion",
              "Pass Interception Return", "Interception", "Interception Return Touchdown",
              "Fumble Recovery (Own)", "Fumble Recovery (Opponent)", "Fumble Return Touchdown", "Safety"}
 INTS = {"Pass Interception Return", "Interception", "Interception Return Touchdown"}
-# defender name ends at the next clause: "... broken up by #22 J.Sharpe QB hurried by ..." / ", ..." / "for a 1ST down"
-NAME = re.compile(r"broken up by (?:#\d+ )?([A-Z][\w.'\-]*(?: [A-Z][\w.'\-]*)*?)(?= for a | QB hurried| [A-Z][A-Za-z.&' ]+ Penalty|,|$)")
+# defender name ends at the next clause: "... broken up by #22 J.Sharpe QB hurried by ...", ", ...", "for a 1ST down",
+# a penalty ("Team Penalty, ..." or "PENALTY UGA Holding declined") or the end of a sentence ("#7 A.Barker. #1 T.King injured")
+NAME = re.compile(r"broken up by (?:#\d+ )?([A-Z][\w.'\-]*(?: [A-Z][\w.'\-]*)*?)"
+                  r"(?= for a | QB hurried| [A-Z][A-Za-z.&' ]+ Penalty| PENALTY\b|\.(?:\s|$)|,|$)")
+
+
+def is_breakup(p):
+    """An incompletion the play text credits to a defender, and that stands (not wiped out by an accepted penalty)."""
+    text = p.get("playText") or ""
+    if "broken up by" not in text:
+        return False
+    if p["playType"] == "Pass Incompletion":
+        return "NO PLAY" not in text
+    return p["playType"] == "Penalty" and "pass incomplete" in text and "declined" in text.lower() and "NO PLAY" not in text
 SUFFIX = {"jr", "sr", "ii", "iii", "iv", "v"}
 
 
@@ -83,7 +96,7 @@ def season(y):
             if p["playType"] in INTS:
                 team_bp[(p["gameId"], p["defense"])] += 1
             text = p.get("playText") or ""
-            if p["playType"] == "Pass Incompletion" and "broken up by" in text:
+            if is_breakup(p):
                 team_bp[(p["gameId"], p["defense"])] += 1
                 m = NAME.search(text)
                 if m:
