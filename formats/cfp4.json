@@ -1,0 +1,51 @@
+{
+ "name": "cfp4",
+ "teams": 4,
+ "byes": 0,
+ "rounds": [
+  "Semifinal",
+  "National championship"
+ ],
+ "selection": {
+  "top4": {
+   "autoBids": 0,
+   "byeChampions": false,
+   "note": "Committee's top 4, seeded in ranking order."
+  }
+ },
+ "games": [
+  {
+   "id": "SF-1",
+   "round": 0,
+   "a": {
+    "seed": 1
+   },
+   "b": {
+    "seed": 4
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "SF-2",
+   "round": 0,
+   "a": {
+    "seed": 2
+   },
+   "b": {
+    "seed": 3
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "F",
+   "round": 1,
+   "a": {
+    "winner": "SF-1"
+   },
+   "b": {
+    "winner": "SF-2"
+   },
+   "site": "neutral"
+  }
+ ]
+}

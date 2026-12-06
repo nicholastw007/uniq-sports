@@ -163,7 +163,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <header class="top">
   <div class="wrap pad bar">
     <a class="logo" href="#rankings">UNIQ<b>.</b></a>
-    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#players" data-v="players">Players</a><a href="#stats" data-v="stats">Stats</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a><a href="#feedback" data-v="feedback">Feedback</a></nav>
+    <nav id="nav"><a href="#rankings" data-v="rankings">Rankings</a><a href="#players" data-v="players">Players</a><a href="#stats" data-v="stats">Stats</a><a href="#matchups" data-v="matchups">Matchups</a><a href="#playoff" data-v="playoff" hidden>Playoff</a><a href="#conferences" data-v="conferences">Conferences</a><a href="#method" data-v="method">Method</a><a href="#feedback" data-v="feedback">Feedback</a></nav>
     <select id="season" aria-label="Season" class="seasonsel"></select><div class="search"><input id="q" type="search" placeholder="Find a team or player" autocomplete="off" aria-label="Find a team or player"><div class="sugg" id="sugg" hidden></div></div>
   </div>
   <div id="hero" class="wrap pad"></div>
@@ -459,6 +459,14 @@ const TIPS = {
   'EPA/target': "Expected points added per target, garbage time removed: how much each pass thrown to him helped the offense compared with an average play from the same down, distance and field spot. Above 0 is better than average.",
   'RZ targets': "Targets with the ball at or inside the opponent's 20-yard line. Higher means more involvement near the goal line.",
   '3rd-down targets': "Targets on 3rd down. Higher means the offense leans on him to move the chains.",
+  'Seed': "The team's place in the playoff bracket, set by the selection committee. No. 1 is the top seed; the top seeds skip the first round.",
+  'Title chance': "UNIQ's chance this team wins the national championship, from 10,000 simulations of the rest of the bracket using UNIQ's game lines. Finished games count as played.",
+  'Since Selection Day': "How much the team's title chance has moved since the bracket was set, in percentage points. Positive means its chances have improved.",
+  'First round': "Chance to win its first-round playoff game. Seeds with a bye skip this round.",
+  'Second round': "Chance to win its second-round playoff game. Seeds with a bye start here.",
+  'Quarterfinal': "Chance to win its quarterfinal, reaching the semifinals.",
+  'Semifinal': "Chance to win its semifinal, reaching the national championship game.",
+  'National championship': "Chance to win the national championship game, the same as the title chance.",
   'INT yds': "Yards returned after interceptions.",
   'FG made': "Field goals made.", 'FG att': "Field goals attempted.", 'FG %': "Field goals made divided by attempted.",
   'XP made': "Extra points made.", 'XP att': "Extra points attempted.",
@@ -819,6 +827,39 @@ function advMethod(){
   <div class="scroll"><table class="advt"><thead><tr><th>Stat</th><th>Definition</th></tr></thead><tbody>${ADEFS.map(d => `<tr><td class="lab"><b>${esc(d.label)}</b></td><td class="lab">${esc(TIPS[d.label] || d.desc)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
+// ---- UNIQ Playoff (docs/playoff-architecture.md). meta.playoff summarizes the current season; the page loads playoff/{year}.json
+const localISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const poLive = () => { const p = M.playoff; return !!p && !!p.status && p.status !== 'hidden' && localISO() < p.showUntil; };
+{ const a = document.querySelector('#nav a[data-v="playoff"]'); if (a) a.hidden = !poLive(); }
+const POSTORE = {}; let poSort = 'title';
+const poPct = v => v == null ? 'bye' : v >= 0.9995 ? '100%' : v > 0 && v < 0.0005 ? '<0.1%' : (v * 100).toFixed(1) + '%';
+async function playoff(){
+  if (!poLive()) { hero(`<div class="hero"><div><h1>UNIQ Playoff</h1><p>The Playoff section opens when the bracket is set on Selection Day.</p></div></div>`); $('#main').innerHTML = ''; return; }
+  $('#main').innerHTML = '<p class="dim">Loading the bracket…</p>';
+  let d; try { if (!POSTORE[CUR]) POSTORE[CUR] = await (await fetch('playoff/' + CUR + '.json')).json(); d = POSTORE[CUR]; } catch(e) { $('#main').innerHTML = '<p>The bracket could not load. Refresh to try again.</p>'; return; }
+  const odds = d.odds.teams, fav = odds[0], left = d.teamsInField - d.slots.filter(s => s.result).length;
+  const sn = (t) => `<span class="dim">No. ${d.teams[t].seed}</span> ${BY[t] ? `<a href="#${H(slug(t))}">${esc(t)}</a>` : esc(t)}`;
+  const moved = d.stages.length > 1;
+  hero(`<div class="hero"><div><h1>${esc(d.headline)}</h1><p>${d.teamsInField}-team College Football Playoff${d.firstGame ? ', starting ' + esc(d.firstGame) : ''}. Title odds come from 10,000 simulations of the rest of the bracket using UNIQ's game lines. ${d.verified ? '' : 'The bracket follows the committee\'s rankings and will be checked against the official schedule once it\'s published.'}</p></div>${figs([[poPct(fav.title), esc(fav.team) + ', title chance'], [String(left), 'teams left'], [esc(d.firstGame || 'TBD'), 'first game']])}</div>`);
+  const cols = [...d.rounds.slice(0, -1).map((r, i) => [r, t => t.win[i] == null ? -1 : t.win[i]]), ['Title chance', t => t.title]].concat(moved ? [['Since Selection Day', t => t.title - t.titleStart]] : []);
+  const sortCol = cols.find(c => c[0] === poSort) || cols.find(c => c[0] === 'Title chance');
+  const rows = [...odds].sort((a, b) => sortCol[1](b) - sortCol[1](a) || a.seed - b.seed);
+  const card = s => {
+    if (!s.card) return `<div class="game"><div><div class="tc">${esc(d.rounds[s.round])}</div><div style="font-weight:600;margin-top:2px">${s.a ? sn(s.a) : 'Winner of ' + esc(s.from[0])} vs ${s.b ? sn(s.b) : 'Winner of ' + esc(s.from[1])}</div></div></div>`;
+    const c = s.card, A = d.teams[c.away], Hm = d.teams[c.home];
+    const stats = [['UNIQ Power', t => sgn(t.power), t => t.powerRk], ['Offense pts', t => sgn(t.off), t => t.offRk], ['Defense pts', t => sgn(t.def), t => t.defRk], ['Schedule rank', t => ord(t.sosRk), () => null], ['Record', t => `${t.w}-${t.l}`, () => null]];
+    return `<div style="margin-top:14px"><div class="tc" style="font-weight:600">No. ${c.seedAway} ${esc(c.away)} ${c.neutral ? 'vs' : 'at'} No. ${c.seedHome} ${esc(c.home)}</div>${gameRow(c)}
+      ${s.result ? `<p class="tc" style="margin:4px 0 0"><b>Final: ${esc(s.result.away)} ${s.result.awayPoints}, ${esc(s.result.home)} ${s.result.homePoints}.</b> ${(c.homeWin >= 0.5 ? c.home : c.away) === s.result.winner ? 'UNIQ picked the winner.' : 'UNIQ picked ' + esc(c.homeWin >= 0.5 ? c.home : c.away) + '.'}</p>` : ''}
+      <div class="scroll"><table style="margin-top:6px"><thead><tr><th>Key stats</th><th>${esc(c.away)}</th><th>${esc(c.home)}</th></tr></thead><tbody>${stats.map(([lab, f, rk]) => `<tr><td>${lab}</td><td>${f(A)}${rk(A) ? ` <span class="dim">(${ord(rk(A))})</span>` : ''}</td><td>${f(Hm)}${rk(Hm) ? ` <span class="dim">(${ord(rk(Hm))})</span>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  };
+  $('#main').innerHTML = `<section class="panel"><h2>Title odds</h2><div class="scroll"><table class="ptab"><thead><tr><th>Seed</th><th>Team</th>${cols.map(c => `<th><button class="sortb ${c === sortCol ? 'on' : ''}" data-po="${esc(c[0])}">${esc(c[0])}</button></th>`).join('')}</tr></thead><tbody>
+    ${rows.map(t => `<tr><td>${t.seed}</td><td>${BY[t.team] ? `<a href="#${H(slug(t.team))}"><b>${esc(t.team)}</b></a>` : esc(t.team)}<div class="tc">${esc(d.teams[t.team].conf || '')}${d.teams[t.team].champion ? ' champion' : ''}</div></td>${t.win.slice(0, -1).map((v, i) => `<td class="${cols[i] === sortCol ? 'pv' : ''}">${poPct(v)}</td>`).join('')}<td class="${sortCol[0] === 'Title chance' ? 'pv' : ''}">${poPct(t.title)}</td>${moved ? `<td class="${sortCol[0] === 'Since Selection Day' ? 'pv' : ''}">${((t.title - t.titleStart) * 100 >= 0 ? '+' : '−') + Math.abs((t.title - t.titleStart) * 100).toFixed(1)}</td>` : ''}</tr>`).join('')}
+    </tbody></table></div><p class="note">Each round column is the chance to win that round's game (the title chance covers the final); "bye" means the seed skips the first round. Title chances add up to 100%.</p></section>
+  ${d.rounds.map((r, i) => `<section class="panel" style="margin-top:26px"><h2>${esc(r)}</h2>${d.slots.filter(s => s.round === i).map(card).join('')}</section>`).join('')}
+  <p class="note">Seeds: ${esc(d.selectionNote)}${d.assumed ? ' This format is assumed until the CFP publishes it.' : ''}</p>`;
+  document.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { poSort = b.dataset.po; playoff(); });
+}
+
 let confSel = null;
 function conferences(){
   const groups = {};
@@ -846,11 +887,11 @@ async function route(){
   let h = location.hash.slice(1) || 'rankings', y = CUR;
   const m = h.match(/^y(20\d\d)(?:-(.*))?$/);
   if (m && SEASONS.includes(+m[1])) { y = +m[1]; h = m[2] || 'rankings'; }
-  if (['matchups'].includes(h)) y = CUR;
+  if (['matchups', 'playoff'].includes(h)) y = CUR;
   if (y !== SEASON || !T.length) { try { await useSeason(y); } catch(e) { $('#main').innerHTML = '<p>That season could not load. Refresh to try again.</p>'; return; } }
-  document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.v === h); const v = a.dataset.v; a.setAttribute('href', '#' + (['matchups', 'method', 'feedback'].includes(v) ? v : H(v))); });
+  document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.v === h); const v = a.dataset.v; a.setAttribute('href', '#' + (['matchups', 'playoff', 'method', 'feedback'].includes(v) ? v : H(v))); });
   document.querySelector('.logo').setAttribute('href', '#' + H('rankings'));
-  if (h === 'matchups') matchups(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'stats') stats(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
+  if (h === 'matchups') matchups(); else if (h === 'playoff') playoff(); else if (h === 'method') method(); else if (h === 'feedback' && typeof feedback === 'function') feedback(); else if (h === 'conferences') conferences(); else if (h === 'stats') stats(); else if (h === 'players') players(); else if (/^p-\d+$/.test(h)) player(h.slice(2)); else if (/^pc-\d*-\d*$/.test(h)) { const m2 = h.split('-'); comparePlayers(m2[1], m2[2]); }
   else { const t = T.find(x => slug(x.team) === h); if (t) team(t); else rankings(); }
   window.scrollTo(0, 0);
 }
@@ -872,7 +913,7 @@ initDb();
   sel.onchange = () => {
     const y = +sel.value; const cur = location.hash.slice(1).replace(/^y20\d\d-?/, '') || 'rankings';
     const keep = ['rankings', 'conferences'].includes(cur) || /^[a-z0-9-]+$/.test(cur) ? cur : 'rankings';
-    const target = ['matchups', 'method', 'feedback'].includes(keep) ? 'rankings' : keep;
+    const target = ['matchups', 'playoff', 'method', 'feedback'].includes(keep) ? 'rankings' : keep;
     location.hash = y === CUR ? target : (target === 'rankings' ? 'y' + y : 'y' + y + '-' + target);
   };
   route().then(() => window.addEventListener('hashchange', route));

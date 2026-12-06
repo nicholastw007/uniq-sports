@@ -1,0 +1,19 @@
+{
+ "_note": "Season -> bracket format and selection rule. A season uses the latest entry at or before it.",
+ "2020": {
+  "format": "cfp4",
+  "selection": "top4"
+ },
+ "2024": {
+  "format": "cfp12",
+  "selection": "champion_byes"
+ },
+ "2025": {
+  "format": "cfp12",
+  "selection": "ranked"
+ },
+ "2027": {
+  "format": "cfp24",
+  "selection": "assumed"
+ }
+}

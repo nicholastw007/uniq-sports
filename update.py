@@ -23,6 +23,7 @@ STEPS = [
     ("tester data", [PY, "tester_data.py"]),
     ("history seasons", [PY, "history_build.py"]),
     ("advanced team stats", [PY, "team_adv.py"]),   # after history_build.py, which rewrites the files it adds to
+    ("playoff", [PY, "playoff_build.py"]),          # brackets and title odds; stops the update on a bracket mismatch
     ("player stats", [PY, "players_build.py"]),
     ("player careers", [PY, "players_extra.py"]),
     ("pass breakups", [PY, "pbu_build.py"]),        # after players_build/players_extra, which rewrite players files
@@ -42,7 +43,7 @@ def missing_past_files():
         want += [f"hist/games{y}.json", f"hist/adv{y}.json", f"hist/lines{y}.json"]
         want += [f"players_raw/{p}{y}.txt" for p in PLAYER_FILES]
         want += [f"pre/Talent{y}.json", f"pre/Returning{y}.json"]
-        want += [f"hist/drives{y}.json.gz", f"hist/havoc{y}.json"]
+        want += [f"hist/drives{y}.json.gz", f"hist/havoc{y}.json", f"hist/games{y}_post.json", f"hist/lines{y}_post.json"]
         want += [f"hist/plays/{y}w{w:02d}.json.gz" for w in F.completed_weeks(y)]
     return [p for p in want if not os.path.exists(p)]
 

@@ -5,7 +5,7 @@ API key: set CFBD_API_KEY in the environment (or in a local, git-ignored .env fi
 Layout written (all git-ignored):
   hist/games{Y}.json, hist/adv{Y}.json, hist/lines{Y}.json        backtest.py, lines/QB studies, build
   hist/adv{first year - 1}.json  (e.g. adv2019)                    backtest.py: prior for the first season
-  hist/games{CUR}_post.json, hist/lines{CUR}_post.json             current-season postseason
+  hist/games{Y}_post.json, hist/lines{Y}_post.json                 postseason (bowls, playoff): playoff_build.py
   pre/Talent{Y}.json, pre/Returning{Y}.json, pre/Transfer{Y}.json  prior2.py
   players_raw/{Pass,Rush,Rec,Def,Int,Kick,PPA,Usage,Rankings}{Y}.txt   players_build.py
   qbdata/QB{Y}w{W}.txt  (one game per line; seasons >= --qb-from)  qb*.py
@@ -63,7 +63,8 @@ WEEKLY = {
 # How many of the current season's most recent completed weeks to re-download on every run, even if already on disk.
 # The provider corrects play-by-play and box scores for a while after games, so plays and box scores refresh 3 weeks.
 REFRESH_WEEKS = {"qb": 1, "plays": 3, "defbox": 3}
-# Current-season postseason (bowls, playoff), kept apart so the regular-season files the models read are unchanged.
+# Postseason (bowls, playoff) for every season, kept apart so the regular-season files the models read are unchanged.
+# Past seasons are fetched once; the current season refreshes every run like its other files.
 POST_SETS = {
     "games": ("hist/games{y}_post.json", "/games", {"classification": "fbs", "seasonType": "postseason"}),
     "lines": ("hist/lines{y}_post.json", "/lines", {"seasonType": "postseason"}),
@@ -227,7 +228,7 @@ def main(argv=None):
         print(f"Season {y}")
         for name in sets:
             run(f"{name} {y}", fetch_season_set, c, name, y, a.current, a.force)
-            if name in POST_SETS and y == a.current:
+            if name in POST_SETS:
                 run(f"{name} {y} postseason", fetch_season_set, c, name, y, a.current, a.force, POST_SETS)
         for name in weekly:
             if (name == "qb" and y < a.qb_from) or (name == "defbox" and y < PBU_FROM):

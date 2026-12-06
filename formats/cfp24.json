@@ -1,0 +1,276 @@
+{
+ "name": "cfp24",
+ "teams": 24,
+ "byes": 8,
+ "assumed": true,
+ "assumedNote": "Second-round pairings follow the standard 1 vs 16/17 pattern and selection uses the 12-team rules; replace with the CFP's published bracket and rules once they're out.",
+ "rounds": [
+  "First round",
+  "Second round",
+  "Quarterfinal",
+  "Semifinal",
+  "National championship"
+ ],
+ "selection": {
+  "assumed": {
+   "autoBids": 5,
+   "byeChampions": false,
+   "note": "Assumed: five highest-ranked conference champions, then the highest-ranked others; seeded by ranking, top eight get byes."
+  }
+ },
+ "games": [
+  {
+   "id": "R1-1",
+   "round": 0,
+   "a": {
+    "seed": 9
+   },
+   "b": {
+    "seed": 24
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-2",
+   "round": 0,
+   "a": {
+    "seed": 10
+   },
+   "b": {
+    "seed": 23
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-3",
+   "round": 0,
+   "a": {
+    "seed": 11
+   },
+   "b": {
+    "seed": 22
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-4",
+   "round": 0,
+   "a": {
+    "seed": 12
+   },
+   "b": {
+    "seed": 21
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-5",
+   "round": 0,
+   "a": {
+    "seed": 13
+   },
+   "b": {
+    "seed": 20
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-6",
+   "round": 0,
+   "a": {
+    "seed": 14
+   },
+   "b": {
+    "seed": 19
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-7",
+   "round": 0,
+   "a": {
+    "seed": 15
+   },
+   "b": {
+    "seed": 18
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-8",
+   "round": 0,
+   "a": {
+    "seed": 16
+   },
+   "b": {
+    "seed": 17
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-1",
+   "round": 1,
+   "a": {
+    "seed": 1
+   },
+   "b": {
+    "winner": "R1-8"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-2",
+   "round": 1,
+   "a": {
+    "seed": 2
+   },
+   "b": {
+    "winner": "R1-7"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-3",
+   "round": 1,
+   "a": {
+    "seed": 3
+   },
+   "b": {
+    "winner": "R1-6"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-4",
+   "round": 1,
+   "a": {
+    "seed": 4
+   },
+   "b": {
+    "winner": "R1-5"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-5",
+   "round": 1,
+   "a": {
+    "seed": 5
+   },
+   "b": {
+    "winner": "R1-4"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-6",
+   "round": 1,
+   "a": {
+    "seed": 6
+   },
+   "b": {
+    "winner": "R1-3"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-7",
+   "round": 1,
+   "a": {
+    "seed": 7
+   },
+   "b": {
+    "winner": "R1-2"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R2-8",
+   "round": 1,
+   "a": {
+    "seed": 8
+   },
+   "b": {
+    "winner": "R1-1"
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "QF-1",
+   "round": 2,
+   "a": {
+    "winner": "R2-1"
+   },
+   "b": {
+    "winner": "R2-8"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "QF-2",
+   "round": 2,
+   "a": {
+    "winner": "R2-4"
+   },
+   "b": {
+    "winner": "R2-5"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "QF-3",
+   "round": 2,
+   "a": {
+    "winner": "R2-2"
+   },
+   "b": {
+    "winner": "R2-7"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "QF-4",
+   "round": 2,
+   "a": {
+    "winner": "R2-3"
+   },
+   "b": {
+    "winner": "R2-6"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "SF-1",
+   "round": 3,
+   "a": {
+    "winner": "QF-1"
+   },
+   "b": {
+    "winner": "QF-2"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "SF-2",
+   "round": 3,
+   "a": {
+    "winner": "QF-3"
+   },
+   "b": {
+    "winner": "QF-4"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "F",
+   "round": 4,
+   "a": {
+    "winner": "SF-1"
+   },
+   "b": {
+    "winner": "SF-2"
+   },
+   "site": "neutral"
+  }
+ ]
+}

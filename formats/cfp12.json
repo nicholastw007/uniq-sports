@@ -1,0 +1,146 @@
+{
+ "name": "cfp12",
+ "teams": 12,
+ "byes": 4,
+ "rounds": [
+  "First round",
+  "Quarterfinal",
+  "Semifinal",
+  "National championship"
+ ],
+ "selection": {
+  "champion_byes": {
+   "autoBids": 5,
+   "byeChampions": true,
+   "note": "2024 rules: the five highest-ranked conference champions get in; the top four champions take seeds 1-4 and byes; everyone else is seeded by ranking."
+  },
+  "ranked": {
+   "autoBids": 5,
+   "byeChampions": false,
+   "note": "2025 rules on: the five highest-ranked conference champions get in, then the highest-ranked others; all 12 seeded by ranking, top four get byes."
+  }
+ },
+ "games": [
+  {
+   "id": "R1-1",
+   "round": 0,
+   "a": {
+    "seed": 8
+   },
+   "b": {
+    "seed": 9
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-2",
+   "round": 0,
+   "a": {
+    "seed": 7
+   },
+   "b": {
+    "seed": 10
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-3",
+   "round": 0,
+   "a": {
+    "seed": 6
+   },
+   "b": {
+    "seed": 11
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "R1-4",
+   "round": 0,
+   "a": {
+    "seed": 5
+   },
+   "b": {
+    "seed": 12
+   },
+   "site": "higher seed"
+  },
+  {
+   "id": "QF-1",
+   "round": 1,
+   "a": {
+    "seed": 1
+   },
+   "b": {
+    "winner": "R1-1"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "QF-2",
+   "round": 1,
+   "a": {
+    "seed": 2
+   },
+   "b": {
+    "winner": "R1-2"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "QF-3",
+   "round": 1,
+   "a": {
+    "seed": 3
+   },
+   "b": {
+    "winner": "R1-3"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "QF-4",
+   "round": 1,
+   "a": {
+    "seed": 4
+   },
+   "b": {
+    "winner": "R1-4"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "SF-1",
+   "round": 2,
+   "a": {
+    "winner": "QF-1"
+   },
+   "b": {
+    "winner": "QF-4"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "SF-2",
+   "round": 2,
+   "a": {
+    "winner": "QF-2"
+   },
+   "b": {
+    "winner": "QF-3"
+   },
+   "site": "neutral"
+  },
+  {
+   "id": "F",
+   "round": 3,
+   "a": {
+    "winner": "SF-1"
+   },
+   "b": {
+    "winner": "SF-2"
+   },
+   "site": "neutral"
+  }
+ ]
+}
