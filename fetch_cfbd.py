@@ -14,8 +14,9 @@ Layout written (all git-ignored):
   raw/games.json, raw/adv.json, raw/adv{CUR-1}.json, raw/teams.json, raw/totals.json   engine.py, build.py
 
 Completed past seasons are only downloaded once (use --force to re-download). Current-season files are
-refreshed on every run; for weekly data (QB box scores, plays) only missing weeks and the latest completed
-week are fetched. Files ending in .gz are written gzip-compressed (play-by-play is ~6 MB of JSON per week).
+refreshed on every run; for weekly data only missing weeks plus the most recent completed weeks are fetched
+(REFRESH_WEEKS: the last 3 for plays and defensive box scores, so provider corrections are picked up; the
+latest 1 for QB box scores). Files ending in .gz are written gzip-compressed (play-by-play is ~6 MB of JSON per week).
 
 Examples:
   python fetch_cfbd.py                       # everything, 2020..2026
@@ -59,6 +60,9 @@ WEEKLY = {
     "plays": ("hist/plays/{y}w{w:02d}.json.gz", "/plays", {"classification": "fbs", **REG}, False),
     "defbox": ("hist/defbox/{y}w{w:02d}.json.gz", "/games/players", {"category": "defensive", "classification": "fbs", **REG}, False),
 }
+# How many of the current season's most recent completed weeks to re-download on every run, even if already on disk.
+# The provider corrects play-by-play and box scores for a while after games, so plays and box scores refresh 3 weeks.
+REFRESH_WEEKS = {"qb": 1, "plays": 3, "defbox": 3}
 # Current-season postseason (bowls, playoff), kept apart so the regular-season files the models read are unchanged.
 POST_SETS = {
     "games": ("hist/games{y}_post.json", "/games", {"classification": "fbs", "seasonType": "postseason"}),
@@ -146,10 +150,10 @@ def fetch_weekly(c, name, y, cur, force):
     weeks = completed_weeks(y)
     if not weeks and c.dry_run:
         print(f"  [dry-run] {name} {y}: weeks come from hist/games{y}.json once it exists")
+    recent = set(weeks[-REFRESH_WEEKS.get(name, 1):]) if y == cur else set()
     for wk in weeks:
         path = tmpl.format(y=y, w=wk)
-        latest = y == cur and wk == weeks[-1]
-        if os.path.exists(path) and not force and not latest:
+        if os.path.exists(path) and not force and wk not in recent:
             continue
         data = c.get(endpoint, {"year": y, "week": wk, **extra})
         if c.dry_run:
