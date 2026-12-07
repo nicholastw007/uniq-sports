@@ -9,7 +9,6 @@ on:
     - cron: "0 15 * * 0"        # Sunday 10am EST
     - cron: "0 15 13-31 12 *"  # daily 10am EST, Dec 13-31
     - cron: "0 15 1-27 1 *"    # daily 10am EST, Jan 1-20
-    - cron: "47 16 6 12 *"     # one-time test, Dec 6 11:47am ET
   workflow_dispatch: {}
 
 permissions:
@@ -35,7 +34,7 @@ jobs:
           case "$SCHEDULE" in
             "0 14 * * 0") [ "$off" = "-0400" ] || run=false ;;   # only while daylight time is in effect
             "0 15 * * 0")                                        # only in standard time, and not when the
-              [ "$off" = "-0500" ] || run=false                  # daily Dec 13 - Jan 20 run covers today
+              [ "$off" = "-0500" ] || run=false                  # daily Dec 13 - Jan 27 run covers today
               if [ "$md" -ge 1213 ] || [ "$md" -le 0127 ]; then run=false; fi ;;
           esac
           echo "run=$run" >> "$GITHUB_OUTPUT"
