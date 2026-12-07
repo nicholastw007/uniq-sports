@@ -833,7 +833,7 @@ function poBanner(){
     } else if (PO.status === 'in_progress') {
       const next = (PO.schedule || []).map(g => g.start).filter(s => s && new Date(s) > new Date()).sort()[0];
       const soon = next && (new Date(next) - new Date()) / 864e5 <= 7;
-      text = `The Playoff is on${range ? ' · ' + range : ''} · ${(PO.currentRound || 'Next round').replace(/final$/, 'finals')}${next ? (soon ? ' this week' : ' starts ' + poShort(next.slice(0, 10))) : ''}`;
+      text = `The Playoff is on${range ? ' · ' + range : ''} · ${(PO.currentRound || 'Next round').replace(/final$/, 'finals')}${next ? (soon ? ' this week' : ' starts ' + poShort(next.slice(0, 10))) : ' next'}`;
     } else {
       text = `The Playoff field is set${range ? ' · ' + range : ''} · See the bracket`;
     }
@@ -846,9 +846,10 @@ function poCands(S, id){ const s = S[id]; if (s.result) return [s.result.winner]
 function poBox(d, s, style){
   const S = {}; d.slots.forEach(x => S[x.id] = x);
   const line = (t, seed, src) => {
-    if (!t) return `<div class="ln l"><span>Winner of ${esc(src)}</span><span></span></div>`;
+    if (!t) return `<div class="ln l"><span>Winner ${style && style.short ? '' : 'of '}${esc(src)}</span><span></span></div>`;
     const won = s.result && s.result.winner === t, lost = s.result && s.result.winner !== t;
-    const right = s.result ? (s.result.home === t ? s.result.homePoints : s.result.awayPoints) : s.card ? Math.round(100 * (s.card.home === t ? s.card.homeWin : 1 - s.card.homeWin)) + '%' : '';
+    const hp = s.card ? Math.round(100 * s.card.homeWin) : null;   // one side rounded, the other 100 minus it, so they add to 100%
+    const right = s.result ? (s.result.home === t ? s.result.homePoints : s.result.awayPoints) : s.card ? (s.card.home === t ? hp : 100 - hp) + '%' : '';
     const nm = style && style.short ? (d.teams[t].abbr || t) : t;
     return `<div class="ln ${won ? 'w' : lost ? 'l' : ''}"><span><span class="sd">${seed}</span>${esc(nm)}</span><span>${right}</span></div>`;
   };
