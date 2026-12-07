@@ -145,3 +145,12 @@ Don't edit the cron lines; tell me the exact edit needed to run daily through Ja
 - **Bowls outside the playoff:** keep them on Matchups, or add a "Bowls" tab inside the Playoff section?
 - **Opt-outs:** bowl and playoff opt-outs move lines more than anything UNIQ sees today; the availability-report work on the roadmap matters most here.
 - **Banner wording and accent color:** pick the color, and decide how long the champion banner stays (two weeks proposed).
+
+## Pick 'Em mode (added Dec 7, 2026)
+
+A "Make your picks" button on the bracket turns on pick mode: tap a team to send it to the next round, tap again to undo.
+
+- Every matchup a pick creates gets a theoretical card: UNIQ line from the power ratings (plus home field when the higher seed hosts), win chance, key stats and "where it's decided". Marked "theoretical"; no Vegas line or QB adjustment.
+- Title odds re-run 10,000 times in the browser with picked games counted as won; the headline keeps UNIQ's real odds.
+- Picks are saved per season in the browser (localStorage), real results override picks, and picks that no longer fit (an upstream pick changed) are dropped. "Clear my picks" resets.
+- Code: poApply (picks into the bracket), poTheo (line for any two teams), poSimOdds, poPickTeam in the templates.

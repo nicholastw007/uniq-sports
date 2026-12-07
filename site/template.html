@@ -156,6 +156,9 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 @media(prefers-reduced-motion:no-preference){.pbar .s{transition:width .35s ease,left .35s ease}}
 .tip{text-decoration:underline dotted color-mix(in srgb,currentColor 55%,transparent);text-underline-offset:3px;cursor:help}
 #tipbox{position:fixed;z-index:60;display:none;max-width:260px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;font-weight:400;padding:8px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);pointer-events:none;text-align:left;white-space:normal}
+.pobr.picking .pobox .ln[data-team]{cursor:pointer;border-radius:4px}.pobr.picking .pobox .ln[data-team]:hover{background:color-mix(in srgb,var(--or) 18%,transparent)}
+.pobox.theo{border-style:dashed}.pobox .ln.pk::after{content:'\2713';color:var(--or);margin-left:4px}
+.pickbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}.pickbar button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:999px;padding:6px 14px;cursor:pointer}.pickbar button.on{background:var(--or);border-color:var(--or);color:#fff}
 </style>
 </head>
 <body>
@@ -842,19 +845,76 @@ function poBanner(){
   if (tb) tb.hidden = !!text;
 }
 // every team that can still come out of a slot
-function poCands(S, id){ const s = S[id]; if (s.result) return [s.result.winner]; return [0, 1].flatMap(i => [s.a, s.b][i] ? [[s.a, s.b][i]] : poCands(S, s.from[i])); }
+// Pick 'Em: tap teams to advance them; UNIQ predicts the theoretical matchups and re-simulates title odds.
+// Picks live in this browser only (localStorage, per season); real results always override a pick.
+let poPicks = {}, poPicksYear = null, poPickMode = false;
+const poPickKey = y => 'uniq-picks-' + y;
+function poLoadPicks(y){ if (poPicksYear === y) return; poPicksYear = y; try { poPicks = JSON.parse(localStorage.getItem(poPickKey(y)) || '{}') || {}; } catch(e) { poPicks = {}; } }
+function poSavePicks(y){ try { localStorage.setItem(poPickKey(y), JSON.stringify(poPicks)); } catch(e) {} }
+const poErf = x => { const s = Math.sign(x), a = Math.abs(x), t = 1 / (1 + 0.3275911 * a);
+  return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a)); };
+const poPhi = x => 0.5 * (1 + poErf(x / Math.SQRT2));
+// UNIQ line for any two teams in a slot: power gap, plus home field when the higher seed hosts (campus rounds).
+function poTheo(d, s){
+  const campus = s.site === 'higher seed', A = d.teams[s.a], B = d.teams[s.b];
+  let home = s.a, away = s.b; if (campus && B.seed < A.seed) { home = s.b; away = s.a; }
+  const spread = +(d.teams[home].power - d.teams[away].power + (campus ? (M.hfa ?? 3.5) : 0)).toFixed(1);
+  return {home, away, neutral: !campus, date: s.date || 'TBD', notes: s.notes || ((d.rounds[s.round] || 'Playoff') + ', theoretical'), seedHome: d.teams[home].seed, seedAway: d.teams[away].seed,
+    spread, homeWin: +poPhi(spread / (M.sd || 15)).toFixed(3), mkt: null, total: null, ml: null, mktHomeWin: null, theo: true};
+}
+// The bracket with picks applied: winners (real or picked) fill the next slots; picks that no longer fit are dropped.
+function poApply(d){
+  const slots = d.slots.map(s => ({...s})), S = {}; slots.forEach(s => S[s.id] = s);
+  const win = s => s.result ? s.result.winner : (s.pick || null);
+  for (let r = 0; r < d.rounds.length; r++) for (const s of slots.filter(x => x.round === r)) {
+    const orig = d.slots.find(x => x.id === s.id);
+    [0, 1].forEach(i => { if (!s.from[i] || s.result) return; const k = i ? 'b' : 'a'; if (orig[k]) return;
+      const w = win(S[s.from[i]]); s[k] = w; s[i ? 'seedB' : 'seedA'] = w ? d.teams[w].seed : null; });
+    const p = poPicks[s.id];
+    if (p && !s.result && (p === s.a || p === s.b)) s.pick = p; else if (p) delete poPicks[s.id];
+    if (s.a && s.b && !s.result && (!s.card || ![s.card.home, s.card.away].includes(s.a) || ![s.card.home, s.card.away].includes(s.b))) s.card = poTheo({...d, slots}, s);
+  }
+  return {...d, slots, base: d.base || d.slots};
+}
+// Title odds with the picks locked in: 10,000 runs of the rest of the bracket.
+function poSimOdds(d){
+  const N = 10000, R = d.rounds.length, cnt = {}, seeds = d.teams;
+  Object.keys(seeds).forEach(t => cnt[t] = Array(R).fill(0));
+  const order = [...d.slots].sort((a, b) => a.round - b.round);
+  for (let n = 0; n < N; n++) { const W = {};
+    for (const s of order) {
+      const o = (d.base || d.slots).find(x => x.id === s.id);
+      const a = s.from[0] && !o.a ? W[s.from[0]] : o.a;
+      const b = s.from[1] && !o.b ? W[s.from[1]] : o.b;
+      let w;
+      if (s.result) w = s.result.winner; else if (s.pick && (s.pick === a || s.pick === b)) w = s.pick;
+      else { const c = (s.card && [s.card.home, s.card.away].includes(a) && [s.card.home, s.card.away].includes(b)) ? s.card : poTheo(d, {...s, a, b});
+        w = Math.random() < c.homeWin ? c.home : c.away; }
+      W[s.id] = w; cnt[w][s.round]++;
+    } }
+  const playsR0 = new Set(d.slots.filter(s => s.round === 0).flatMap(s => [s.a, s.b]));
+  return d.odds.teams.map(t => { const win = cnt[t.team].map((v, i) => i === 0 && !playsR0.has(t.team) ? null : +(v / N).toFixed(4));
+    return {...t, win, title: win[R - 1]}; }).sort((a, b) => b.title - a.title || a.seed - b.seed);
+}
+function poPickTeam(d, id, team){
+  const s = d.slots.find(x => x.id === id); if (!s || s.result) return;
+  if (poPicks[id] === team) delete poPicks[id]; else poPicks[id] = team;
+  poSavePicks(SEASON);
+  const next = d.slots.find(x => x.from.includes(id)); poSel = next ? next.id : id; playoff();
+}
+function poCands(S, id){ const s = S[id]; if (s.result) return [s.result.winner]; if (s.pick) return [s.pick]; return [0, 1].flatMap(i => [s.a, s.b][i] ? [[s.a, s.b][i]] : poCands(S, s.from[i])); }
 function poBox(d, s, style){
   const S = {}; d.slots.forEach(x => S[x.id] = x);
   const line = (t, seed, src) => {
     if (!t) return `<div class="ln l"><span>Winner ${style && style.short ? '' : 'of '}${esc(src)}</span><span></span></div>`;
-    const won = s.result && s.result.winner === t, lost = s.result && s.result.winner !== t;
+    const won = s.result ? s.result.winner === t : s.pick === t, lost = s.result ? s.result.winner !== t : !!s.pick && s.pick !== t;
     const hp = s.card ? Math.round(100 * s.card.homeWin) : null;   // one side rounded, the other 100 minus it, so they add to 100%
     const right = s.result ? (s.result.home === t ? s.result.homePoints : s.result.awayPoints) : s.card ? (s.card.home === t ? hp : 100 - hp) + '%' : '';
     const nm = style && style.short ? (d.teams[t].abbr || t) : t;
-    return `<div class="ln ${won ? 'w' : lost ? 'l' : ''}"><span><span class="sd">${seed}</span>${esc(nm)}</span><span>${right}</span></div>`;
+    return `<div class="ln ${won ? 'w' : lost ? 'l' : ''}${!s.result && s.pick === t ? ' pk' : ''}"${s.result ? '' : ` data-team="${esc(t)}"`}><span><span class="sd">${seed}</span>${esc(nm)}</span><span>${right}</span></div>`;
   };
   const pos = style && style.pos ? `left:${style.pos.x}px;top:${style.pos.y}px;width:${style.pos.w}px;height:${style.pos.h}px` : '';
-  return `<button type="button" class="pobox ${poSel === s.id ? 'sel' : ''}" data-slot="${esc(s.id)}" style="${pos}" aria-label="${esc(d.rounds[s.round])}: ${esc(s.a || 'TBD')} vs ${esc(s.b || 'TBD')}">${line(s.a, s.seedA, s.from[0])}${line(s.b, s.seedB, s.from[1])}</button>`;
+  return `<button type="button" class="pobox ${poSel === s.id ? 'sel' : ''}${s.card && s.card.theo ? ' theo' : ''}" data-slot="${esc(s.id)}" style="${pos}" aria-label="${esc(d.rounds[s.round])}: ${esc(s.a || 'TBD')} vs ${esc(s.b || 'TBD')}">${line(s.a, s.seedA, s.from[0])}${line(s.b, s.seedB, s.from[1])}</button>`;
 }
 // Desktop bracket: two halves meeting at the final, laid out from the format's feeder links
 function poBracket(d, el){
@@ -932,7 +992,8 @@ function poCard(d, id){
   const when = s.start ? new Date(s.start).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : (c.date && c.date !== 'TBD' ? poShort(c.date) : 'Date TBD');
   const site = c.neutral ? (s.venue ? esc(s.venue) : 'Neutral site') : `At ${esc(c.home)}${s.venue ? ', ' + esc(s.venue) : ''}`;
   const head = (t, col) => `<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${col};color:${lum(col) > .6 ? '#10223a' : '#fff'};font-weight:700">No. ${tm(t).seed} ${esc(t)}</span>`;
-  return `<section class="panel" id="pocard" style="margin-top:26px"><h2>${esc(rn)}</h2>
+  return `<section class="panel" id="pocard" style="margin-top:26px"><h2>${esc(rn)}${c.theo ? ' <span class="dim" style="font-size:.6em">· theoretical</span>' : ''}</h2>
+    ${c.theo ? '<p class="note" style="margin-top:0"><b>Theoretical matchup from your picks.</b> UNIQ line from the power ratings (plus home field for campus games); no Vegas line or QB adjustment yet.</p>' : ''}
     <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${head(c.away, caw === '#ffffff' ? '#e9eef4' : ca)} <span class="dim">${c.neutral ? 'vs' : 'at'}</span> ${head(c.home, chh)}</p>
     <p class="tc">${esc(when)} · ${site}${c.neutral ? '' : ` · UNIQ gives ${esc(c.home)} ${M.hfa ?? ''} points for home field`}</p>
     ${after}${gameRow(c)}
@@ -954,29 +1015,33 @@ async function playoff(){
   if (!poHas(y)) { hero(`<div class="hero"><div><h1>UNIQ Playoff</h1><p>${y === CUR ? 'The Playoff section opens when the bracket is set on Selection Day.' : 'No playoff bracket for this season.'}</p></div></div>`); $('#main').innerHTML = ''; return; }
   $('#main').innerHTML = '<p class="dim">Loading the bracket…</p>';
   let d; try { d = await poData(y); } catch(e) { $('#main').innerHTML = '<p>The bracket could not load. Refresh to try again.</p>'; return; }
-  const odds = d.odds.teams, fav = odds[0], left = d.teamsInField - d.slots.filter(s => s.result).length, moved = d.stages.length > 1;
+  poLoadPicks(y); d = poApply(d); const PICKS = Object.keys(poPicks).length > 0, BASEODDS = d.odds.teams; if (PICKS) d = {...d, odds: {...d.odds, teams: poSimOdds(d)}};
+  const odds = d.odds.teams, fav = BASEODDS[0], left = d.teamsInField - d.slots.filter(s => s.result).length, moved = d.stages.length > 1;
   if (d.status === 'complete') {
     const ch = d.champion, chT = d.teams[ch], col = okColor(chT.color), start = odds.find(t => t.team === ch).titleStart;
     const favStart = [...odds].sort((a, b) => b.titleStart - a.titleStart)[0], rankStart = [...odds].sort((a, b) => b.titleStart - a.titleStart).findIndex(t => t.team === ch) + 1;
     hero(`<div class="thead" style="background:${lum(col) > .6 ? '#10223a' : col};margin:0 calc(-1 * max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)"><div class="disp tn2">${esc(d.headline)}</div><div class="sub">${y} College Football Playoff · ${d.teamsInField} teams · No. ${chT.seed} seed</div>
       <div class="big3">${[[poPct(start), `UNIQ's title chance on Selection Day (${ord(rankStart)} best)`], [esc(favStart.team), `UNIQ's Selection Day favorite (${poPct(favStart.titleStart)})`], [`${chT.w}-${chT.l}`, 'Regular season record']].map(f => `<div class="fig1"><div class="n">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('')}</div></div>`);
   } else {
-    hero(`<div class="hero"><div><h1>${esc(d.headline)}</h1><p>${d.teamsInField}-team College Football Playoff${d.firstGame ? `, ${poShort(d.firstGame)} – ${poShort(d.finalGame)}` : ''}. Title odds come from 10,000 simulations of the rest of the bracket using UNIQ's game lines. ${d.verified ? '' : 'The bracket will be checked against the official schedule once it\'s published.'}</p></div>${figs([[poPct(fav.title), esc(fav.team) + ', title chance'], [String(left), 'teams left'], [esc(d.firstGame ? poShort(d.firstGame) : 'TBD'), 'first game']])}</div>`);
+    hero(`<div class="hero"><div><h1>${esc(d.headline)}</h1><p>${d.teamsInField}-team College Football Playoff${d.firstGame ? `, ${poShort(d.firstGame)}${d.finalGame ? ' – ' + poShort(d.finalGame) : ' onward'}` : ''}. Title odds come from 10,000 simulations of the rest of the bracket using UNIQ's game lines. ${d.verified ? '' : 'The bracket will be checked against the official schedule once it\'s published.'}</p></div>${figs([[poPct(fav.title), esc(fav.team) + ', title chance'], [String(left), 'teams left'], [esc(d.firstGame ? poShort(d.firstGame) : 'TBD'), 'first game']])}</div>`);
   }
   const cols = [...d.rounds.slice(0, -1).map((r, i) => [r, t => t.win[i] == null ? -1 : t.win[i]]), ['Title chance', t => t.title]].concat(moved ? [['Since Selection Day', t => t.title - t.titleStart]] : []);
   const sortCol = cols.find(c => c[0] === poSort) || cols.find(c => c[0] === 'Title chance');
   const rows = [...odds].sort((a, b) => sortCol[1](b) - sortCol[1](a) || a.seed - b.seed);
-  $('#main').innerHTML = `<section class="panel"><h2>Bracket</h2><p class="tc">Tap a game for UNIQ's matchup analysis; tap a team on the card to open its page.${d.assumed ? ' This bracket format is assumed until the CFP publishes it.' : ''}</p><div id="pobr" class="pobr"></div></section>
+  $('#main').innerHTML = `<section class="panel"><h2>Bracket</h2>${d.status === 'complete' ? '' : `<div class="pickbar"><button id="popick" class="${poPickMode ? 'on' : ''}" aria-pressed="${poPickMode}">${poPickMode ? 'Done picking' : 'Make your picks'}</button>${PICKS ? `<button id="poreset">Clear my picks</button><span class="tc">${Object.keys(poPicks).length} pick${Object.keys(poPicks).length === 1 ? '' : 's'} · title odds below include them</span>` : ''}</div>`}<p class="tc">${poPickMode ? 'Tap a team to send it to the next round; tap it again to undo. UNIQ predicts each matchup you create and re-runs the title odds. Picks are saved in this browser.' : 'Tap a game for UNIQ\'s matchup analysis; tap a team on the card to open its page.'}${d.assumed ? ' This bracket format is assumed until the CFP publishes it.' : ''}</p><div id="pobr" class="pobr"></div></section>
   <div id="pocardw">${poSel ? poCard(d, poSel) : ''}</div>
   <section class="panel" style="margin-top:26px"><h2>Title odds</h2><div class="scroll"><table class="ptab"><thead><tr><th>Seed</th><th>Team</th>${cols.map(c => `<th><button class="sortb ${c === sortCol ? 'on' : ''}" data-po="${esc(c[0])}">${esc(c[0])}</button></th>`).join('')}${moved ? '<th>Title chance by round</th>' : ''}</tr></thead><tbody>
     ${rows.map(t => `<tr><td>${t.seed}</td><td>${BY[t.team] ? `<a href="#${H(slug(t.team))}"><b>${esc(t.team)}</b></a>` : esc(t.team)}<div class="tc">${esc(d.teams[t.team].conf || '')}${d.teams[t.team].champion ? ' champion' : ''}</div></td>${t.win.slice(0, -1).map((v, i) => `<td class="${cols[i] === sortCol ? 'pv' : ''}">${poPct(v)}</td>`).join('')}<td class="${sortCol[0] === 'Title chance' ? 'pv' : ''}">${poPct(t.title)}</td>${moved ? `<td class="${sortCol[0] === 'Since Selection Day' ? 'pv' : ''}">${((t.title - t.titleStart) * 100 >= 0 ? '+' : '−') + Math.abs((t.title - t.titleStart) * 100).toFixed(1)}</td><td>${poSpark(t.history)}</td>` : ''}</tr>`).join('')}
-    </tbody></table></div><p class="note">Each round column is the chance to win that round's game (the title chance covers the final); "bye" means the seed skips the first round. Title chances add up to 100%. Seeds: ${esc(d.selectionNote)}</p></section>`;
+    </tbody></table></div><p class="note">${PICKS ? '<b>Includes your picks:</b> picked games count as won; the rest are simulated 10,000 times. ' : ''}Each round column is the chance to win that round's game (the title chance covers the final); "bye" means the seed skips the first round. Title chances add up to 100%. Seeds: ${esc(d.selectionNote)}</p></section>`;
   const el = $('#pobr');
   const draw = () => { if (el.clientWidth >= 760) poBracket(d, el); else { el.style.height = ''; poRounds(d, el); }
-    el.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { poSel = b.dataset.slot; $('#pocardw').innerHTML = poCard(d, poSel); el.querySelectorAll('.pobox').forEach(x => x.classList.toggle('sel', x.dataset.slot === poSel)); $('#pocard').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
+    el.classList.toggle('picking', poPickMode);
+    el.querySelectorAll('[data-slot]').forEach(b => b.onclick = ev => { const ln = poPickMode && ev.target.closest('[data-team]'); if (ln) { poPickTeam(d, b.dataset.slot, ln.dataset.team); return; } poSel = b.dataset.slot; $('#pocardw').innerHTML = poCard(d, poSel); el.querySelectorAll('.pobox').forEach(x => x.classList.toggle('sel', x.dataset.slot === poSel)); $('#pocard').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
     el.querySelectorAll('[data-por]').forEach(b => b.onclick = () => { poRound = +b.dataset.por; draw(); }); };
   draw(); let lastW = el.clientWidth; new ResizeObserver(() => { if (Math.abs(el.clientWidth - lastW) > 4) { lastW = el.clientWidth; draw(); } }).observe(el);
   document.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { poSort = b.dataset.po; playoff(); });
+  const pk = $('#popick'); if (pk) pk.onclick = () => { poPickMode = !poPickMode; playoff(); };
+  const pr = $('#poreset'); if (pr) pr.onclick = () => { poPicks = {}; poSavePicks(y); poSel = null; playoff(); };
 }
 
 let confSel = null;
