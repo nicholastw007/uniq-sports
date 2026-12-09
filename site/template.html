@@ -896,6 +896,14 @@ function poSimOdds(d){
   return d.odds.teams.map(t => { const win = cnt[t.team].map((v, i) => i === 0 && !playsR0.has(t.team) ? null : +(v / N).toFixed(4));
     return {...t, win, title: win[R - 1]}; }).sort((a, b) => b.title - a.title || a.seed - b.seed);
 }
+// Shared brackets: ?picks=<season>:<one character per slot: 0 = no pick, else the picked team's seed in base 36>
+let poViewing = false;
+function poReadShared(d, y){ const q = new URLSearchParams(location.search).get('picks'); if (!q) return null;
+  const [yy, code] = q.split(':'); if (+yy !== y || !code) return null; const p = {};
+  (d.base || d.slots).forEach((s, i) => { const c = code[i]; if (!c || c === '0') return; const t = (d.seeds || [])[parseInt(c, 36) - 1]; if (t) p[s.id] = t; });
+  return p; }
+const poEncode = d => SEASON + ':' + (d.base || d.slots).map(s => poPicks[s.id] && d.teams[poPicks[s.id]] ? d.teams[poPicks[s.id]].seed.toString(36) : '0').join('');
+const poDropShared = () => history.replaceState(null, '', location.pathname + location.hash);
 function poPickTeam(d, id, team){
   const s = d.slots.find(x => x.id === id); if (!s || s.result) return;
   if (poPicks[id] === team) delete poPicks[id]; else poPicks[id] = team;
@@ -1015,7 +1023,7 @@ async function playoff(){
   if (!poHas(y)) { hero(`<div class="hero"><div><h1>UNIQ Playoff</h1><p>${y === CUR ? 'The Playoff section opens when the bracket is set on Selection Day.' : 'No playoff bracket for this season.'}</p></div></div>`); $('#main').innerHTML = ''; return; }
   $('#main').innerHTML = '<p class="dim">Loading the bracket…</p>';
   let d; try { d = await poData(y); } catch(e) { $('#main').innerHTML = '<p>The bracket could not load. Refresh to try again.</p>'; return; }
-  poLoadPicks(y); d = poApply(d); const PICKS = Object.keys(poPicks).length > 0, BASEODDS = d.odds.teams; if (PICKS) d = {...d, odds: {...d.odds, teams: poSimOdds(d)}};
+  poLoadPicks(y); const shared = poReadShared(d, y); poViewing = !!shared; if (shared) { poPicks = shared; poPickMode = false; } d = poApply(d); const PICKS = Object.keys(poPicks).length > 0, BASEODDS = d.odds.teams; if (PICKS) d = {...d, odds: {...d.odds, teams: poSimOdds(d)}};
   const odds = d.odds.teams, fav = BASEODDS[0], left = d.teamsInField - d.slots.filter(s => s.result).length, moved = d.stages.length > 1;
   if (d.status === 'complete') {
     const ch = d.champion, chT = d.teams[ch], col = okColor(chT.color), start = odds.find(t => t.team === ch).titleStart;
@@ -1028,7 +1036,7 @@ async function playoff(){
   const cols = [...d.rounds.slice(0, -1).map((r, i) => [r, t => t.win[i] == null ? -1 : t.win[i]]), ['Title chance', t => t.title]].concat(moved ? [['Since Selection Day', t => t.title - t.titleStart]] : []);
   const sortCol = cols.find(c => c[0] === poSort) || cols.find(c => c[0] === 'Title chance');
   const rows = [...odds].sort((a, b) => sortCol[1](b) - sortCol[1](a) || a.seed - b.seed);
-  $('#main').innerHTML = `<section class="panel"><h2>Bracket</h2>${d.status === 'complete' ? '' : `<div class="pickbar"><button id="popick" class="${poPickMode ? 'on' : ''}" aria-pressed="${poPickMode}">${poPickMode ? 'Done picking' : 'Make your picks'}</button>${PICKS ? `<button id="poreset">Clear my picks</button><span class="tc">${Object.keys(poPicks).length} pick${Object.keys(poPicks).length === 1 ? '' : 's'} · title odds below include them</span>` : ''}</div>`}<p class="tc">${poPickMode ? 'Tap a team to send it to the next round; tap it again to undo. UNIQ predicts each matchup you create and re-runs the title odds. Picks are saved in this browser.' : 'Tap a game for UNIQ\'s matchup analysis; tap a team on the card to open its page.'}${d.assumed ? ' This bracket format is assumed until the CFP publishes it.' : ''}</p><div id="pobr" class="pobr"></div></section>
+  $('#main').innerHTML = `<section class="panel"><h2>Bracket</h2>${d.status === 'complete' ? '' : poViewing ? `<div class="pickbar"><span class="tc"><b>You're viewing a shared bracket</b> · ${Object.keys(poPicks).length} picks · title odds below include them</span><button id="posave">Save as my picks</button><button id="poback">Back to my bracket</button></div>` : `<div class="pickbar"><button id="popick" class="${poPickMode ? 'on' : ''}" aria-pressed="${poPickMode}">${poPickMode ? 'Done picking' : 'Make your picks'}</button>${PICKS ? `<button id="poshare">Share my bracket</button><button id="poreset">Clear my picks</button><span class="tc">${Object.keys(poPicks).length} pick${Object.keys(poPicks).length === 1 ? '' : 's'} · title odds below include them</span>` : ''}</div>`}<p class="tc">${poPickMode ? 'Tap a team to send it to the next round; tap it again to undo. UNIQ predicts each matchup you create and re-runs the title odds. Picks are saved in this browser.' : 'Tap a game for UNIQ\'s matchup analysis; tap a team on the card to open its page.'}${d.assumed ? ' This bracket format is assumed until the CFP publishes it.' : ''}</p><div id="pobr" class="pobr"></div></section>
   <div id="pocardw">${poSel ? poCard(d, poSel) : ''}</div>
   <section class="panel" style="margin-top:26px"><h2>Title odds</h2><div class="scroll"><table class="ptab"><thead><tr><th>Seed</th><th>Team</th>${cols.map(c => `<th><button class="sortb ${c === sortCol ? 'on' : ''}" data-po="${esc(c[0])}">${esc(c[0])}</button></th>`).join('')}${moved ? '<th>Title chance by round</th>' : ''}</tr></thead><tbody>
     ${rows.map(t => `<tr><td>${t.seed}</td><td>${BY[t.team] ? `<a href="#${H(slug(t.team))}"><b>${esc(t.team)}</b></a>` : esc(t.team)}<div class="tc">${esc(d.teams[t.team].conf || '')}${d.teams[t.team].champion ? ' champion' : ''}</div></td>${t.win.slice(0, -1).map((v, i) => `<td class="${cols[i] === sortCol ? 'pv' : ''}">${poPct(v)}</td>`).join('')}<td class="${sortCol[0] === 'Title chance' ? 'pv' : ''}">${poPct(t.title)}</td>${moved ? `<td class="${sortCol[0] === 'Since Selection Day' ? 'pv' : ''}">${((t.title - t.titleStart) * 100 >= 0 ? '+' : '−') + Math.abs((t.title - t.titleStart) * 100).toFixed(1)}</td><td>${poSpark(t.history)}</td>` : ''}</tr>`).join('')}
@@ -1042,6 +1050,14 @@ async function playoff(){
   document.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { poSort = b.dataset.po; playoff(); });
   const pk = $('#popick'); if (pk) pk.onclick = () => { poPickMode = !poPickMode; playoff(); };
   const pr = $('#poreset'); if (pr) pr.onclick = () => { poPicks = {}; poSavePicks(y); poSel = null; playoff(); };
+  const ps = $('#poshare'); if (ps) ps.onclick = async () => {
+    const url = location.origin + location.pathname + '?picks=' + encodeURIComponent(poEncode(d)) + '#' + H('playoff');
+    if (navigator.share) { try { await navigator.share({title: 'My UNIQ Playoff bracket', url}); return; } catch(e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); ps.textContent = 'Link copied'; setTimeout(() => { ps.textContent = 'Share my bracket'; }, 2000); }
+    catch(e) { ps.insertAdjacentHTML('afterend', `<input class="shareout" readonly value="${esc(url)}" aria-label="Link to your bracket" style="flex:1 1 260px;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px">`); const inp = ps.parentNode.querySelector('.shareout'); inp.focus(); inp.select(); }
+  };
+  const sv = $('#posave'); if (sv) sv.onclick = () => { poSavePicks(y); poDropShared(); playoff(); };
+  const bk = $('#poback'); if (bk) bk.onclick = () => { poDropShared(); poPicksYear = null; poSel = null; playoff(); };
 }
 
 let confSel = null;
