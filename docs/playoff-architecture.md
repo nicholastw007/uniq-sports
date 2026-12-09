@@ -154,3 +154,4 @@ A "Make your picks" button on the bracket turns on pick mode: tap a team to send
 - Title odds re-run 10,000 times in the browser with picked games counted as won; the headline keeps UNIQ's real odds.
 - Picks are saved per season in the browser (localStorage), real results override picks, and picks that no longer fit (an upstream pick changed) are dropped. "Clear my picks" resets.
 - Code: poApply (picks into the bracket), poTheo (line for any two teams), poSimOdds, poPickTeam in the templates.
+- Share links (Dec 9): "Share my bracket" copies (or opens the phone's share sheet for) a link like `?picks=2026:900c000c000#playoff`, one character per slot in bracket order (0 = no pick, otherwise the picked team's seed in base 36). Opening it shows that bracket with "Save as my picks" / "Back to my bracket"; it never overwrites the viewer's own picks unless they save. Code: poReadShared, poEncode.
