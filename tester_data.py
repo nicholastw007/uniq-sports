@@ -7,6 +7,7 @@ for g in json.load(open('hist/lines2026.json')):
     if hs and as_: ml[(g['homeTeam'],g['awayTeam'])]=(float(np.median(hs)),float(np.median(as_)))
 def imp(o): return 100/(o+100) if o>0 else -o/(-o+100)
 for p in d['upcoming']:
+    if p.get('bowl'): continue   # bowls_build.py sets bowl moneylines from the postseason file
     m=ml.get((p['home'],p['away']))
     if m:
         ph,pa=imp(m[0]),imp(m[1]); p['mktHomeWin']=round(ph/(ph+pa),3); p['ml']=[int(m[0]),int(m[1])]

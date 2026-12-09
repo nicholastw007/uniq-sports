@@ -7,6 +7,7 @@ for g in json.load(open('hist/lines2026.json')):
     ou=[l['overUnder'] for l in g.get('lines',[]) if l.get('overUnder') is not None]
     if sp: mk[(g['homeTeam'],g['awayTeam'])]=(-float(np.median(sp)), float(np.median(ou)) if ou else None)
 for p in d['upcoming']:
+    if p.get('bowl'): continue   # bowls_build.py sets bowl lines from the postseason file
     m=mk.get((p['home'],p['away']))
     if m: p['mkt']=round(m[0],1); p['total']=m[1]; p['edge']=round(p['spread']-m[0],1)
 keep=['2020','2021','2022','2023','2024','2025','2026','all','wk1-3','wk4-7','wk8+']

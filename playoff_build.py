@@ -22,6 +22,7 @@ import history_build as HB
 
 FIRST, CUR = 2020, 2026
 SIMS = 10000
+OPTOUTS = {}          # team -> opt-out notes for the season being built (overrides/optouts{year}.json)
 PLAYOFF_NOTE = ("playoff", "cfp", "national championship")
 
 
@@ -161,6 +162,7 @@ def card(slot, seed_of, power, hfa, sd, rounds, lines):
         c.update(market(lines, g["id"]))
         if "mkt" in c:
             c["edge"] = round(c["spread"] - c["mkt"], 1)
+    c["optouts"] = [o for t in (away, home) for o in OPTOUTS.get(t, [])]
     return c
 
 
@@ -220,6 +222,9 @@ def season(y):
     games = playoff_games(y)
     present = {t for g in games for t in (g["homeTeam"], g["awayTeam"])}
     lines = load_rows(f"hist/lines{y}_post.json")
+    global OPTOUTS
+    from bowls_build import load_optouts
+    OPTOUTS = load_optouts(y, by)
     base = {"season": y, "format": fmt["name"], "teamsInField": fmt["teams"], "rounds": rounds, "selection": rule_name,
             "selectionNote": rule["note"], "assumed": bool(fmt.get("assumed")), "showUntil": f"{y + 1}-04-01"}
 

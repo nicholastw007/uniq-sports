@@ -363,7 +363,7 @@ function gameRow(g){
   const name = (n, o) => o ? `<a href="#${H(slug(n))}">${esc(n)}</a>` : esc(n);
   const ch = okColor(h?.color); let ca = okColor(a?.color); if (similar(ca, ch)) ca = '#ffffff';
   const line = (sp) => `${esc(sp >= 0 ? g.home : g.away)} by ${Math.abs(sp).toFixed(1)}`;
-  const pct = (p) => `${esc(g.away)} ${Math.round((1-p)*100)}% · ${esc(g.home)} ${Math.round(p*100)}%`;
+  const pct = (p) => `${esc(g.away)} ${100 - Math.round(p*100)}% · ${esc(g.home)} ${Math.round(p*100)}%`;   // sides add to 100%
   const gap = g.mkt != null ? Math.abs(g.spread - g.mkt) : 0;
   const notes = [...(g.qb || []), ...(g.qbnote || [])];
   return `<div class="game"><div><div class="tc">${esc(g.notes || 'Week ' + g.wk)} · ${esc(g.date)}${g.neutral ? ' · neutral' : ''}</div><div style="font-weight:600;margin-top:2px">${name(g.away, a)} ${g.neutral ? 'vs' : '@'} ${name(g.home, h)}</div></div><div></div>
@@ -373,16 +373,17 @@ function gameRow(g){
   ${g.total != null ? `<span class="k">Total</span><span class="dim">not modeled yet</span><span>${g.total}</span>` : ''}</div>
   <div class="wpb" aria-hidden="true" title="UNIQ win chance"><i style="width:${(1-hp)*100}%;background:${ca}"></i><i style="width:${hp*100}%;background:${ch}"></i></div>
   ${gap >= 5 ? `<div class="flag" style="color:var(--or);font-weight:600">UNIQ and Vegas disagree by ${gap.toFixed(1)} points. Vegas has usually been right in these spots; it may know about injuries or news UNIQ can't see.</div>` : ''}
-  ${notes.length ? `<div class="tc" style="grid-column:1/-1;white-space:normal">QB watch: ${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
+  ${notes.length ? `<div class="tc" style="grid-column:1/-1;white-space:normal">QB watch: ${notes.map(esc).join(' · ')}</div>` : ''}${(g.optouts || []).length ? `<div class="tc" style="grid-column:1/-1;white-space:normal"><b>Opt-outs:</b> ${g.optouts.map(o => esc(o.team + ': ' + o.player + (o.position ? ' (' + o.position + ')' : ''))).join(' · ')}</div>` : ''}</div>`;
 }
 
 function matchups(){
+  const left = UP.filter(g => !g.bowl), bowls = UP.filter(g => g.bowl);   // bowls: non-playoff, sorted by date (bowls_build.py)
   const close = [...UP].sort((a,b) => Math.abs(a.spread) - Math.abs(b.spread))[0];
-  hero(`<div class="hero"><div><h1>${esc(close.away)} vs ${esc(close.home)} is the closest championship-week game</h1><p>UNIQ Matchups turns two power ratings into a line and a win probability. Home field is worth ${M.hfa} points; a ${M.sd}-point spread error sets how sure we can be.</p></div>${figs([[UP.length, 'games left'], [M.hfa, 'pts home field'], [M.sd, 'pts typical miss']])}</div>`);
+  hero(`<div class="hero"><div><h1>${close ? `${esc(close.away)} vs ${esc(close.home)} is the closest ${close.bowl ? 'bowl game' : 'game left'}` : 'No games left this season'}</h1><p>UNIQ Matchups turns two power ratings into a line and a win probability. Home field is worth ${M.hfa} points; a ${M.sd}-point spread error sets how sure we can be.</p></div>${figs([[UP.length, 'games left'], [M.hfa, 'pts home field'], [M.sd, 'pts typical miss']])}</div>`);
   const opts = sel => [...T].sort((a,b) => a.team.localeCompare(b.team)).map(t => `<option ${t.team===sel?'selected':''}>${esc(t.team)}</option>`).join('');
-  $('#main').innerHTML = `<section class="panel"><h2>Championship week: UNIQ vs Vegas</h2>
+  $('#main').innerHTML = `<section class="panel"><h2>${left.length ? 'Still to play' : 'Bowl games'}: UNIQ vs Vegas</h2>
   <div class="disc"><b>How to read this</b>UNIQ's line comes from our own ratings. The Vegas column is the median sportsbook line and win chance (from the moneyline, with the bookmaker's cut removed). Across 2024–26, Vegas missed final margins by ${M.vegas.mkt} points on average and UNIQ by ${M.vegas.uniq}, so Vegas is still more accurate. Picking against Vegas with UNIQ won ${M.vegas.ats}% of games, below the 52.4% needed to break even. For information and entertainment only. Not betting advice.</div>
-  ${UP.map(gameRow).join('')}</section>
+  ${!left.length && bowls.length ? `<p class="note">Bowls outside the playoff, by date. Neutral site unless a team plays in its home stadium.${poLive() ? ` Playoff games are on the <a href="#playoff">Playoff page</a>.` : ''}</p>` : ''}${(left.length ? left : bowls).map(gameRow).join('')}</section>${left.length && bowls.length ? `<section class="panel" style="margin-top:26px"><h2>Bowl games</h2><p class="note" style="margin-top:0">Bowls outside the playoff, by date. Neutral site unless a team plays in its home stadium.${poLive() ? ` Playoff games are on the <a href="#playoff">Playoff page</a>.` : ''}</p>${bowls.map(gameRow).join('')}</section>` : ''}
   <section class="panel" style="margin-top:26px"><h2>Compare any two teams <span class="badge">UNIQ Compare</span></h2>
   <div class="cmp"><label>Team A<select id="ca">${opts('Notre Dame')}</select></label><span class="dim" style="padding-bottom:10px">vs</span><label>Team B<select id="cb">${opts('Georgia')}</select></label></div>
   <div class="seg" role="group" aria-label="Site" id="site"><button data-s="0" class="on">Neutral</button><button data-s="1">A at home</button><button data-s="-1">B at home</button></div>

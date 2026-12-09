@@ -24,6 +24,7 @@ STEPS = [
     ("history seasons", [PY, "history_build.py"]),
     ("advanced team stats", [PY, "team_adv.py"]),   # after history_build.py, which rewrites the files it adds to
     ("playoff", [PY, "playoff_build.py"]),          # brackets and title odds; stops the update on a bracket mismatch
+    ("bowl games", [PY, "bowls_build.py"]),         # non-playoff bowls on Matchups, with opt-out notes
     ("player stats", [PY, "players_build.py"]),
     ("player careers", [PY, "players_extra.py"]),
     ("pass breakups", [PY, "pbu_build.py"]),        # after players_build/players_extra, which rewrite players files
